@@ -5,7 +5,7 @@ WORKDIR /repo
 ARG VITE_API_URL
 ENV VITE_API_URL=$VITE_API_URL
 COPY . .
-RUN pnpm install --frozen-lockfile --filter @geodo/app... --config.strictDepBuilds=false
+RUN pnpm install --frozen-lockfile --filter @geodo/app...
 RUN pnpm --filter @geodo/app... build
 
 FROM nginx:1-alpine

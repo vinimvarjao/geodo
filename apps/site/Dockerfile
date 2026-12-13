@@ -4,7 +4,7 @@ RUN corepack enable && corepack prepare pnpm@12.29.0 --activate
 WORKDIR /repo
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml turbo.json tsconfig.base.json ./
 COPY apps/site apps/site
-RUN pnpm install --frozen-lockfile --filter @geodo/site... --config.strictDepBuilds=false
+RUN pnpm install --frozen-lockfile --filter @geodo/site...
 RUN pnpm --filter @geodo/site build
 
 FROM nginx:1-alpine

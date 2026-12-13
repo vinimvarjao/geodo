@@ -7,7 +7,7 @@ FROM base AS build
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml turbo.json tsconfig.base.json ./
 COPY packages/db packages/db
 COPY apps/api apps/api
-RUN pnpm install --frozen-lockfile --filter @geodo/api... --config.strictDepBuilds=false
+RUN pnpm install --frozen-lockfile --filter @geodo/api...
 RUN pnpm --filter @geodo/db build && pnpm --filter @geodo/api build
 RUN pnpm --filter @geodo/api deploy --legacy --prod /out
 
