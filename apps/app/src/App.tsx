@@ -7,6 +7,10 @@ import { AppearanceScreen } from "./features/profile/appearance-screen";
 import { BadgesScreen } from "./features/profile/badges-screen";
 import { ConnectorScreen } from "./features/profile/connector-screen";
 import { HabitsScreen } from "./features/profile/habits-screen";
+import { ArticleScreen } from "./features/news/article-screen";
+import { BubbleScreen } from "./features/news/bubble-screen";
+import { SourcesScreen } from "./features/news/sources-screen";
+import { VideoScreen } from "./features/news/video-screen";
 import { ReaderScreen } from "./features/reader/reader-screen";
 import { ReviewScreen } from "./features/review/review-screen";
 import { SyncBootstrap } from "./features/sync/sync-bootstrap";
@@ -21,6 +25,8 @@ export function App() {
       <ReminderBootstrap />
       <Routes>
         <Route path="read/:bookId" element={<ReaderScreen />} />
+        <Route path="news/:id" element={<ArticleScreen />} />
+        <Route path="videos/:id" element={<VideoScreen />} />
         <Route element={<Layout />}>
           <Route index element={<TodayScreen />} />
           <Route path="review" element={<ReviewScreen />} />
@@ -32,6 +38,8 @@ export function App() {
           <Route path="profile/connector" element={<ConnectorScreen />} />
           <Route path="profile/appearance" element={<AppearanceScreen />} />
           <Route path="profile/badges" element={<BadgesScreen />} />
+          <Route path="news/sources" element={<SourcesScreen />} />
+          <Route path="news/bubble" element={<BubbleScreen />} />
           <Route path="weekly" element={<WeeklyScreen />} />
         </Route>
       </Routes>

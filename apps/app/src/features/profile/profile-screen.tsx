@@ -1,7 +1,7 @@
 import { computeState } from "@geodo/core";
 import { useTranslation } from "@geodo/i18n";
 import { cn } from "@geodo/ui";
-import { CalendarCheck, CaretRight, Cloud, Palette, Plugs, Timer } from "@phosphor-icons/react";
+import { CalendarCheck, CaretRight, Cloud, Newspaper, Palette, Plugs, Timer } from "@phosphor-icons/react";
 import { Link } from "react-router";
 import { Bolota } from "../../components/bolota";
 import { RowIcon, SettingsGroup, SettingsLink } from "../../components/settings";
@@ -11,6 +11,7 @@ import { loadGeodoEvents } from "../../data/events";
 import { useLive } from "../../data/live";
 import { listReflections } from "../../data/reflections";
 import { getAccount } from "../auth/session";
+import { BubbleCard } from "../news/bubble-card";
 import { loadReminderPrefs } from "../habits/prefs";
 import { BadgesRow } from "../quests/badges-grid";
 import { useSyncState } from "../sync/sync-store";
@@ -122,7 +123,10 @@ export function ProfileScreen() {
         <CaretRight size={18} className="shrink-0 text-muted" aria-hidden="true" />
       </Link>
 
+      <BubbleCard />
+
       <SettingsGroup>
+        <SettingsLink to="/news/sources" icon={Newspaper} title={t("profile.newsRow.title")} value={t("profile.newsRow.value")} />
         <SettingsLink
           to="/profile/account"
           icon={Cloud}
