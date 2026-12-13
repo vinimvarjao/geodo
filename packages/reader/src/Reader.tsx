@@ -63,6 +63,9 @@ p, li, dd, dt, blockquote, div { line-height: ${s.lineHeight} !important; }
 a:link, a:visited { color: ${t.link} !important; }
 ::selection { background: ${t.link}55; }
 img, svg, video { max-width: 100%; }
+body { hyphens: auto; -webkit-hyphens: auto; overflow-wrap: break-word; word-break: normal; }
+h1, h2, h3, h4, h5, h6 { overflow-wrap: anywhere; }
+h1, h2 { letter-spacing: 0.05em !important; }
 `;
 }
 
@@ -229,8 +232,9 @@ export const Reader = forwardRef<ReaderHandle, ReaderProps>(function Reader(prop
       const d = (e as CustomEvent<FoliateLocation>).detail;
       let loc: ReaderLocation;
       if (paged) {
+        // fixed-layout books have no section progress, so the renderer is the source of the page
         const total = d.section?.total ?? view?.book.sections.length ?? 1;
-        const page = (d.section?.current ?? 0) + 1;
+        const page = (d.section?.current ?? d.index ?? view?.renderer.index ?? 0) + 1;
         loc = {
           cfi: `page:${page}`,
           progress: total > 1 ? (page - 1) / (total - 1) : 1,

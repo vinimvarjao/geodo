@@ -34,6 +34,7 @@ declare module "*/vendor/foliate-js/view.js" {
     destroy?(): unknown;
   }
   export interface FoliateRenderer extends HTMLElement {
+    index?: number;
     setStyles?(css: string | [string, string]): void;
     getContents(): { index: number; doc: Document; overlayer?: FoliateOverlayer }[];
   }

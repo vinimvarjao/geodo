@@ -1,0 +1,59 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter "@geodo/app..." build
+      - name: Sync Capacitor
+        working-directory: apps/app
+        run: npx cap sync android
+      - name: Decode keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/geodo-release.jks"
+            echo "GEODO_KEYSTORE_FILE=$RUNNER_TEMP/geodo-release.jks" >> "$GITHUB_ENV"
+          else
+            echo "::warning::ANDROID_KEYSTORE_BASE64 is not set; the APK will be signed with the debug key"
+          fi
+      - name: Build release APK
+        working-directory: apps/app/android
+        env:
+          GEODO_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          GEODO_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          GEODO_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          export GEODO_VERSION_NAME="$VERSION"
+          export GEODO_VERSION_CODE="${{ github.run_number }}"
+          ./gradlew assembleRelease
+          mkdir -p "$GITHUB_WORKSPACE/dist"
+          APK=$(ls app/build/outputs/apk/release/*.apk | head -n 1)
+          cp "$APK" "$GITHUB_WORKSPACE/dist/geodo-$VERSION.apk"
+      - name: Remove keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/geodo-release.jks"
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/geodo-*.apk
+          generate_release_notes: true

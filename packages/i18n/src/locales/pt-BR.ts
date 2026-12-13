@@ -7,6 +7,7 @@ export const ptBR = {
     crystallize: "Cristalizar",
     profile: "Perfil",
   },
+  pwa: { updateAvailable: "Nova versão disponível", update: "Atualizar", dismiss: "Dispensar" },
   library: { title: "Biblioteca", subtitle: "Seus livros e leituras ficam aqui." },
   crystallize: { title: "Cristalizar", subtitle: "Escreva ou fale o que você aprendeu." },
   profile: { title: "Perfil", subtitle: "Ajuste o app do seu jeito." },

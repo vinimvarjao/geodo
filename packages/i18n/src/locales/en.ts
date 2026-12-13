@@ -9,6 +9,7 @@ export const en: Dictionary = {
     crystallize: "Crystallize",
     profile: "Profile",
   },
+  pwa: { updateAvailable: "New version available", update: "Update", dismiss: "Dismiss" },
   library: { title: "Library", subtitle: "Your books and readings live here." },
   crystallize: { title: "Crystallize", subtitle: "Write or speak what you learned." },
   profile: { title: "Profile", subtitle: "Make the app yours." },
