@@ -77,12 +77,50 @@ export interface SyncSetting {
   hlc: string;
 }
 
+/**
+ * What the user wrote or said after reading/watching something. `crystal` is
+ * filled once their AI assistant processed it (shape: Crystal in @geodo/core,
+ * kept as unknown here so the client package has no dependency on core).
+ */
+export interface SyncReflection {
+  id: string;
+  sourceType: "book" | "article" | "video" | "other";
+  sourceId: string | null;
+  sourceTitle: string;
+  prompt: "recall" | "feynman" | "free";
+  text: string;
+  inputMode: "text" | "voice";
+  audioSeconds: number | null;
+  createdAt: string;
+  status: "pending" | "crystallized";
+  crystal: unknown | null;
+  crystallizedAt: string | null;
+  hlc: string;
+  deletedAt: string | null;
+}
+
+/** Spaced-repetition card. `fsrs` is a serialized ts-fsrs Card (dates as ISO strings). */
+export interface SyncCard {
+  id: string;
+  reflectionId: string | null;
+  front: string;
+  back: string;
+  fsrs: Record<string, unknown>;
+  due: string;
+  createdAt: string;
+  hlc: string;
+  deletedAt: string | null;
+}
+
 export interface SyncChanges {
   books?: SyncBook[];
   positions?: SyncPosition[];
   annotations?: SyncAnnotation[];
   events?: SyncEvent[];
   settings?: SyncSetting[];
+  /** Added in protocol 1.1 (additive; old servers ignore unknown keys). */
+  reflections?: SyncReflection[];
+  cards?: SyncCard[];
 }
 
 /** POST /sync — push local changes and pull remote ones in one round trip. */
