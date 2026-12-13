@@ -29,6 +29,9 @@ services:
       FILES_DIR: /data/files
       CORS_ORIGIN: ${CORS_ORIGIN:-https://geodo-app.forjacorp.com,https://localhost,capacitor://localhost}
       PUBLIC_URL: ${PUBLIC_URL:-https://geodo-api.forjacorp.com}
+      NEWS_WORKERS: ${NEWS_WORKERS:-on}
+      NEWS_FETCH_MINUTES: ${NEWS_FETCH_MINUTES:-60}
+      NEWS_RANK_MINUTES: ${NEWS_RANK_MINUTES:-15}
       MAX_FILE_BYTES: ${MAX_FILE_BYTES:-314572800}
       PORT: "3000"
     volumes:

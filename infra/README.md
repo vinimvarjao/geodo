@@ -13,7 +13,7 @@
 ## Deploy on Coolify
 
 1. Create a new resource from the GitHub repository and choose the **Docker Compose** build pack.
-2. Set the compose file location to `/infra/docker-compose.yml` and the base directory to `/`.
+2. Set the base directory to `/infra` and the compose file location to `/docker-compose.yml` (the build contexts point one level up, to the repository root).
 3. In the environment variables, copy the keys from `infra/.env.example` and set `POSTGRES_PASSWORD` to a strong random value.
 4. Assign domains to the services: `site` to `https://geodo.forjacorp.com`, `app` to `https://geodo-app.forjacorp.com`, `api` to `https://geodo-api.forjacorp.com:3000`.
 5. Point the three DNS records at the Coolify server, then deploy.

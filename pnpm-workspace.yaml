@@ -5,3 +5,6 @@ minimumReleaseAgeExclude:
   - tsx@4.23.16
 allowBuilds:
   esbuild: true
+  # Prebuilt binaries ship in the package; their install scripts are not needed.
+  onnxruntime-node: false
+  protobufjs: false
