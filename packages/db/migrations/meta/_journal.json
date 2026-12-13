@@ -36,6 +36,13 @@
       "when": 1797189043105,
       "tag": "0004_strong_skreet",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797205563596,
+      "tag": "0005_bent_thaddeus_ross",
+      "breakpoints": true
     }
   ]
 }

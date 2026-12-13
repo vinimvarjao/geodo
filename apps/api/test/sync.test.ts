@@ -1,5 +1,7 @@
 import type { SyncBook, SyncCard, SyncChanges, SyncReflection, SyncRequest, SyncResponse } from "@geodo/client";
 import { beforeEach, describe, expect, it } from "vitest";
+import { events } from "@geodo/db";
+import { eq, sql } from "drizzle-orm";
 import { createTestApp, sha } from "./helpers.js";
 
 let ctx: Awaited<ReturnType<typeof createTestApp>>;
@@ -214,6 +216,19 @@ describe("sync", () => {
     expect(dup.accepted).toBe(0);
     expect(dup.changes.events).toBeUndefined();
     expect((await state(b)).events).toHaveLength(1);
+  });
+
+  it("propagates withdrawn events and never re-creates them from a push", async () => {
+    const ev = { id: EV, type: "reading_session", payload: { minutes: 2 }, at: 5, deviceId: A };
+    await a.sync({ events: [ev] });
+    expect((await state(b)).events).toHaveLength(1);
+    // Owner withdraws the event on the server (tombstone with a new seq).
+    await ctx.db.update(events).set({ deletedAt: new Date(), payload: {}, seq: sql`nextval('sync_seq')` }).where(eq(events.id, EV));
+    const pulled = (await state(b)).events ?? [];
+    expect(pulled).toEqual([expect.objectContaining({ id: EV, deleted: true })]);
+    // A device that still has it (e.g. after re-login) pushes it again: it stays withdrawn.
+    expect((await a.sync({ events: [ev] })).accepted).toBe(0);
+    expect((await state(b)).events?.every((e) => e.deleted)).toBe(true);
   });
 
   it("rejects positions of another device", async () => {

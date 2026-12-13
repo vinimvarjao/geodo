@@ -149,6 +149,8 @@ export const events = pgTable(
     payload: jsonb("payload").$type<Record<string, unknown>>().notNull().default({}),
     occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull(),
     deviceId: uuid("device_id").references(() => devices.id, { onDelete: "set null" }),
+    /** Redaction tombstone: the event is withdrawn everywhere (payload is cleared). */
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
     seq: seqColumn(),
   },
   (t) => [index("events_occurred_at_idx").on(t.occurredAt), index("events_type_idx").on(t.type), index("events_seq_idx").on(t.seq)],

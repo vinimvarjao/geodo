@@ -214,6 +214,7 @@ const eventOut = (e: GeodoEvent): SyncEvent => ({
   payload: e.payload,
   at: e.occurredAt.getTime(),
   deviceId: e.deviceId ?? "",
+  ...(e.deletedAt ? { deleted: true } : {}),
 });
 
 const settingOut = (s: Setting): SyncSetting => ({ key: s.key, value: s.value, hlc: s.hlc });

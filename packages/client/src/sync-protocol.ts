@@ -68,6 +68,8 @@ export interface SyncEvent {
   payload: Record<string, unknown>;
   at: number; // epoch ms
   deviceId: string;
+  /** Withdrawn event (e.g. test data removed by the owner): clients delete their copy. Never re-created by a push. */
+  deleted?: boolean;
 }
 
 /** User-level synced preferences (e.g. "gamification", "goals"). */

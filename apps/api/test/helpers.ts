@@ -41,5 +41,5 @@ export async function createTestApp(opts: { maxFileBytes?: number; loginLimit?: 
     const res = await app.request("/auth/setup", json({ email: "Me@Example.com", password: "correct horse battery" }));
     return ((await res.json()) as { token: string }).token;
   };
-  return { app, json, setup, dir };
+  return { app, json, setup, dir, db: db as unknown as Database };
 }

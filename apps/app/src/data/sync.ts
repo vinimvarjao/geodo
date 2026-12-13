@@ -134,6 +134,14 @@ async function applyRemote(db: GeodoDb, changes: SyncChanges, receive: (hlc: str
   n += await applyLww(changes.cards, receive, (r) => db.cards.get(r.id), (r) => db.cards.put(cardFromSync(r)));
   n += await applyLww(changes.reflections, receive, (r) => db.reflections.get(r.id), (r, l) => db.reflections.put(reflectionFromSync(r, l)));
   for (const e of changes.events ?? []) {
+    if (e.deleted) {
+      // Withdrawn on the server: drop the local copy so stats and streaks recompute without it.
+      if (await db.events.get(e.id)) {
+        await db.events.delete(e.id);
+        n++;
+      }
+      continue;
+    }
     if (!(await db.events.get(e.id))) {
       await db.events.add(eventFromSync(e));
       n++;

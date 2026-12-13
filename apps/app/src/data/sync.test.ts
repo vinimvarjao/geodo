@@ -89,6 +89,17 @@ describe("LWW apply", () => {
     expect((await db.positions.get(["b1", "other"]))?.progress).toBe(0.4);
     expect((await db.annotations.get("a1"))?.color).toBe("teal");
   });
+
+  it("drops a local event the server withdrew", async () => {
+    const ev = { id: "e1", type: "reading_session", payload: { minutes: 2 }, at: 5, deviceId: "other" };
+    await run(async () => ok({ changes: { events: [ev] } }));
+    expect(await db.events.get("e1")).toBeDefined();
+    await run(async () => ok({ changes: { events: [{ ...ev, payload: {}, deleted: true }] } }));
+    expect(await db.events.get("e1")).toBeUndefined();
+    // A withdrawn event never seen locally is not created.
+    await run(async () => ok({ changes: { events: [{ ...ev, id: "e2", deleted: true }] } }));
+    expect(await db.events.get("e2")).toBeUndefined();
+  });
 });
 
 describe("dirty tracking", () => {
