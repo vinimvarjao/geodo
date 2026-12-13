@@ -2,6 +2,7 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import type { FoliateLocation, View } from "../vendor/foliate-js/view.js";
 import { asBookFile } from "./metadata";
+import { applyPdfAssetBase } from "./pdf-assets";
 import type {
   BookFormat,
   Highlight,
@@ -16,6 +17,8 @@ import type {
 const RELOCATE_DEBOUNCE_MS = 500;
 const SELECTION_DEBOUNCE_MS = 400;
 const SNIPPET_LENGTH = 200;
+const TAP_SLOP_PX = 10;
+const TAP_MAX_MS = 450;
 
 export const HIGHLIGHT_COLORS: Record<HighlightColor, string> = {
   yellow: "#FFE066",
@@ -272,14 +275,43 @@ export const Reader = forwardRef<ReaderHandle, ReaderProps>(function Reader(prop
 
     const attachDoc = (doc: Document, index: number) => {
       doc.addEventListener("keydown", (e) => handleKey(e));
+      const hitHighlight = (e: MouseEvent): boolean => {
+        if (!paged) return false;
+        const hit = pdfHit(doc, index, e);
+        if (hit) latest.current.onHighlightClick?.(hit);
+        return !!hit;
+      };
+      let down: { x: number; y: number; t: number; id: number } | null = null;
+      doc.addEventListener("pointercancel", () => (down = null), { passive: true });
+      doc.addEventListener(
+        "pointerdown",
+        (e) => {
+          down = e.isPrimary ? { x: e.clientX, y: e.clientY, t: e.timeStamp, id: e.pointerId } : null;
+        },
+        { passive: true },
+      );
+      doc.addEventListener(
+        "pointerup",
+        (e) => {
+          const start = down;
+          down = null;
+          if (e.pointerType === "mouse" || !start || start.id !== e.pointerId) return;
+          const moved = Math.hypot(e.clientX - start.x, e.clientY - start.y);
+          if (moved > TAP_SLOP_PX || e.timeStamp - start.t > TAP_MAX_MS) return;
+          lastTouchTap = e.timeStamp;
+          // highlight taps are reported from the click, so the sheet they open
+          // is not hit by the click the browser synthesises after the touch
+          if (paged && pdfHit(doc, index, e)) return;
+          navigateByTap(doc, e);
+        },
+        { passive: true },
+      );
+      let lastTouchTap = -Infinity;
       doc.addEventListener("click", (e) => {
-        if (paged) {
-          const hit = pdfHit(doc, index, e);
-          if (hit) {
-            latest.current.onHighlightClick?.(hit);
-            return;
-          }
-        }
+        if (hitHighlight(e)) return;
+        // touch/pen taps navigate on pointerup
+        if ((e as PointerEvent).pointerType && (e as PointerEvent).pointerType !== "mouse") return;
+        if (e.timeStamp - lastTouchTap < 700) return;
         navigateByTap(doc, e);
       });
       if (paged) {
@@ -395,6 +427,10 @@ export const Reader = forwardRef<ReaderHandle, ReaderProps>(function Reader(prop
           }
           attachDoc(doc, index);
           if (paged) {
+            // pdf.js' selecting-state hack for the end-of-content sentinel only works in Firefox
+            const fix = doc.createElement("style");
+            fix.textContent = ".textLayer.selecting .endOfContent { top: 100% !important; }";
+            doc.head?.append(fix);
             pdfDocs.current.set(index, doc);
             const repaint = () => paintPdfHighlights(doc, index);
             repaint();
@@ -428,9 +464,37 @@ export const Reader = forwardRef<ReaderHandle, ReaderProps>(function Reader(prop
         view.addEventListener("external-link", (e) => {
           e.preventDefault();
         });
+        // taps in the page margins land on the view itself rather than inside the iframe
+        let hostDown: { x: number; y: number; t: number; id: number } | null = null;
+        const goByX = (clientX: number) => {
+          if (!view) return;
+          if (!paged && view.renderer.getAttribute("flow") === "scrolled") return;
+          const r = view.getBoundingClientRect();
+          if (!r.width) return;
+          const x = (clientX - r.left) / r.width;
+          if (x < 1 / 3) void view.goLeft();
+          else if (x > 2 / 3) void view.goRight();
+        };
+        view.addEventListener("pointerdown", (e) => {
+          hostDown = e.isPrimary ? { x: e.clientX, y: e.clientY, t: e.timeStamp, id: e.pointerId } : null;
+        });
+        view.addEventListener("pointerup", (e) => {
+          const start = hostDown;
+          hostDown = null;
+          if (e.pointerType === "mouse" || !start || start.id !== e.pointerId) return;
+          if (Math.hypot(e.clientX - start.x, e.clientY - start.y) > TAP_SLOP_PX || e.timeStamp - start.t > TAP_MAX_MS) return;
+          goByX(e.clientX);
+        });
+        view.addEventListener("click", (e) => {
+          const pt = (e as PointerEvent).pointerType;
+          if (pt && pt !== "mouse") return;
+          goByX(e.clientX);
+        });
         host.append(view);
         viewRef.current = view;
 
+        if (format === "pdf") await applyPdfAssetBase();
+        if (cancelled) return;
         await view.open(asBookFile(file, format));
         if (cancelled) return;
         applySettings(view, latest.current.settings);

@@ -14,3 +14,6 @@ Local modifications:
 - `pdf.js`: `getCover(width)` renders the first page to a PNG at the given pixel width;
   `destroy()` also revokes cached page blob URLs.
 - `pdf.js`, `comic-book.js`: `rendition.spread = 'none'` so PDF/CBZ pages map one-to-one to `page:<n>`.
+- `paginator.js`: `setStylesImportant` ignores a missing element (a render racing an iframe reload had `document.body === null`).
+- `paginator.js`: touchend only snaps after an actual drag, so a tap-triggered page turn is not undone by the snap; `scrolled`/`columnize` return when the document body is missing.
+- `paginator.js`: `#afterScroll` returns when the view document is gone (late debounced scroll after teardown).

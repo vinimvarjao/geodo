@@ -1,4 +1,5 @@
 /// <reference path="./vendor.d.ts" />
+import { applyPdfAssetBase } from "./pdf-assets";
 import type { BookFormat, BookMeta } from "./types";
 
 const COVER_WIDTH = 400;
@@ -182,6 +183,7 @@ const firstText = (value: unknown): string | undefined =>
 /** Extracts title, author, language and cover without rendering the book. */
 export async function readMetadata(file: Blob, filename?: string): Promise<BookMeta> {
   const format = await detectFormat(file, filename);
+  if (format === "pdf") await applyPdfAssetBase();
   const { makeBook } = await import("../vendor/foliate-js/view.js");
   const book = await makeBook(asBookFile(file, format));
   try {
