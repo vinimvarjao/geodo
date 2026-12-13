@@ -4,6 +4,7 @@ import { NEWS_TOPICS, type NewsTopic } from "@geodo/client";
 import { createTransformersEmbedder, passageText, queryText, type Embedder } from "./embedder.js";
 import { SIM, cosine, simFromCos } from "./math.js";
 import { loadModel, saveModel, syncColdStart } from "./model.js";
+import { topicFromUrl } from "./url-topic.js";
 
 export const EVENT_WINDOW_MS = 72 * 3_600_000;
 
@@ -56,6 +57,7 @@ export async function processBatch(db: Database, embedder: Embedder, opts: Ranki
     .select({
       id: newsItems.id,
       title: newsItems.title,
+      url: newsItems.url,
       summary: newsItems.summary,
       contentText: newsItems.contentText,
       publishedAt: newsItems.publishedAt,
@@ -74,7 +76,7 @@ export async function processBatch(db: Database, embedder: Embedder, opts: Ranki
     const [e] = await embedder.embed([passageText(item.title, item.summary, item.contentText)]);
     if (!e) continue;
     const only = item.sourceTopics.length === 1 ? asTopic(item.sourceTopics[0]!) : null;
-    const topic = only ?? nearestTopic(e, prototypes);
+    const topic = only ?? topicFromUrl(item.url) ?? nearestTopic(e, prototypes);
 
     const dist = cosineDistance(newsItems.embedding, e);
     const [near] = await db
@@ -110,8 +112,16 @@ export function startRanking(db: Database, opts: RankingOptions = {}): () => voi
     running = true;
     try {
       embedder ??= createTransformersEmbedder();
-      const n = await processBatch(db, embedder, opts);
-      if (n > 0) console.log(`news ranking: embedded ${n} items`);
+      // Drain the backlog in small sequential batches (~45 ms/item), capped per tick so one
+      // run never monopolises a small CPU. NEWS_RANK_MAX_PER_TICK (default 400).
+      const cap = Math.max(1, Number(process.env.NEWS_RANK_MAX_PER_TICK ?? 400));
+      let total = 0;
+      while (!stopped && total < cap) {
+        const n = await processBatch(db, embedder, opts);
+        total += n;
+        if (n === 0) break;
+      }
+      if (total > 0) console.log(`news ranking: embedded ${total} items`);
     } catch (err) {
       console.error("news ranking failed", err instanceof Error ? err.message : "unknown");
     } finally {

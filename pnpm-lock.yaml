@@ -194,6 +194,9 @@ importers:
 
   apps/api:
     dependencies:
+      '@geodo/client':
+        specifier: workspace:*
+        version: link:../../packages/client
       '@geodo/core':
         specifier: workspace:*
         version: link:../../packages/core
@@ -237,9 +240,6 @@ importers:
       '@electric-sql/pglite-pgvector':
         specifier: 0.1.3
         version: 0.1.3(@electric-sql/pglite@0.6.3)
-      '@geodo/client':
-        specifier: workspace:*
-        version: link:../../packages/client
       '@types/node':
         specifier: ^24
         version: 24.19.5
