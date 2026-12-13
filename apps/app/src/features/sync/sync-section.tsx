@@ -15,7 +15,7 @@ export function SyncSection() {
 
   return (
     <section aria-labelledby="sync-heading" className="flex flex-col gap-4">
-      <h2 id="sync-heading" className="m-0 text-xl font-bold">
+      <h2 id="sync-heading" className="sr-only">
         {t("sync.title")}
       </h2>
       {!signedIn ? (

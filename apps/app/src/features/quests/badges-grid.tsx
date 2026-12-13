@@ -1,5 +1,6 @@
 import type { BadgeProgress } from "@geodo/core";
 import { useTranslation } from "@geodo/i18n";
+import { cn } from "@geodo/ui";
 import type { ReactElement } from "react";
 import { useLive } from "../../data/live";
 import { loadBadges } from "./quests-data";
@@ -12,9 +13,9 @@ const BADGE_KEYS = {
   consistency: { name: "badges.consistency.name", hint: "badges.consistency.hint" },
 } as const;
 
-function Crystal({ earned }: { earned: boolean }): ReactElement {
+function Crystal({ earned, size = 36 }: { earned: boolean; size?: number }): ReactElement {
   return (
-    <svg aria-hidden="true" width="44" height="44" viewBox="0 0 44 44">
+    <svg aria-hidden="true" width={size} height={size} viewBox="0 0 44 44">
       <path d="M22 4l10 12-10 24L12 16z" fill={earned ? "#14b8a6" : "#c7ccd1"} />
       <path d="M22 4l10 12H12z" fill={earned ? "#5eead4" : "#dde1e5"} />
       <path d="M22 16l10 0-10 24z" fill={earned ? "#0f766e" : "#aeb4ba"} />
@@ -22,7 +23,7 @@ function Crystal({ earned }: { earned: boolean }): ReactElement {
   );
 }
 
-function BadgeItem({ badge }: { badge: BadgeProgress }): ReactElement {
+function BadgeItem({ badge, chip = false }: { badge: BadgeProgress; chip?: boolean }): ReactElement {
   const { t, i18n } = useTranslation();
   const keys = BADGE_KEYS[badge.id as keyof typeof BADGE_KEYS];
   const earned = badge.earnedAt !== null;
@@ -35,37 +36,52 @@ function BadgeItem({ badge }: { badge: BadgeProgress }): ReactElement {
   return (
     <li
       aria-label={`${name}${tier ? `, ${tier}` : ""}. ${hint} ${status}`}
-      className={`flex flex-col items-center gap-1 rounded-xl border p-3 text-center ${
-        earned ? "border-accent" : "border-line text-muted"
-      }`}
+      className={cn(
+        "flex flex-col items-center gap-1 rounded-2xl border bg-surface p-2 text-center",
+        chip && "w-[4.5rem] shrink-0 snap-start",
+        earned ? "border-accent" : "border-line text-muted",
+      )}
     >
       <Crystal earned={earned} />
-      <span aria-hidden="true" className="text-sm font-semibold">
+      <span aria-hidden="true" className="line-clamp-2 min-h-8 text-xs leading-4 font-semibold">
         {name}
       </span>
-      {tier && (
-        <span aria-hidden="true" className="text-xs">
-          {tier}
-        </span>
-      )}
-      <span aria-hidden="true" className="text-xs">
-        {earned ? t("badges.earned") : t("badges.progress", { progress: badge.progress, target: badge.target })}
+      <span aria-hidden="true" className="text-xs leading-4">
+        {earned ? (tier ?? t("badges.earned")) : `${badge.progress}/${badge.target}`}
       </span>
     </li>
   );
 }
 
+/** Compact 3-column grid of every badge. */
 export function BadgesGrid(): ReactElement | null {
   const { t } = useTranslation();
   const badges = useLive(loadBadges);
   if (!badges) return null;
   return (
     <section aria-label={t("badges.title")}>
-      <ul className="m-0 grid list-none grid-cols-2 gap-3 p-0 sm:grid-cols-3">
+      <ul className="m-0 grid list-none grid-cols-3 gap-2 p-0 sm:grid-cols-4">
         {badges.map((b) => (
           <BadgeItem key={`${b.id}-${b.tier ?? 0}`} badge={b} />
         ))}
       </ul>
     </section>
+  );
+}
+
+/** Horizontal snap row of compact badge chips. */
+export function BadgesRow(): ReactElement | null {
+  const { t } = useTranslation();
+  const badges = useLive(loadBadges);
+  if (!badges) return null;
+  return (
+    <ul
+      aria-label={t("badges.title")}
+      className="-mx-5 m-0 flex list-none snap-x gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none]"
+    >
+      {badges.map((b) => (
+        <BadgeItem key={`${b.id}-${b.tier ?? 0}`} badge={b} chip />
+      ))}
+    </ul>
   );
 }

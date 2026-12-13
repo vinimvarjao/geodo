@@ -1,6 +1,7 @@
 import { useTranslation } from "@geodo/i18n";
-import { Button, Card, CardTitle } from "@geodo/ui";
-import { useEffect, useId, useState, type ReactElement, type ReactNode } from "react";
+import { Button } from "@geodo/ui";
+import { useEffect, useId, useState, type ReactElement } from "react";
+import { controlClass, SettingsGroup, SettingsRow, SettingsSwitch } from "../../components/settings";
 import { appendEvent } from "../../data/events";
 import {
   isValidHour,
@@ -24,30 +25,7 @@ import { loadReminderPrefs, saveReminderPrefs } from "./prefs";
 import { DEFAULT_REMINDER_PREFS, restChangeLockedUntil, type ReminderPrefs } from "./scheduler";
 
 const MAX_PAUSE_DAYS = 14;
-const inputClass = "min-h-touch rounded-lg border border-line bg-bg px-3 font-normal text-fg";
-
-function Field({ label, htmlFor, children }: { label: string; htmlFor: string; children: ReactNode }) {
-  return (
-    <div className="flex flex-col gap-1">
-      <label htmlFor={htmlFor} className="font-semibold">
-        {label}
-      </label>
-      {children}
-    </div>
-  );
-}
-
-function Check({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
-  const id = useId();
-  return (
-    <div className="flex min-h-touch items-center gap-3">
-      <input id={id} type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="size-6 accent-[var(--color-action,teal)]" />
-      <label htmlFor={id} className="font-semibold">
-        {label}
-      </label>
-    </div>
-  );
-}
+const inputClass = controlClass;
 
 function weekdayNames(lang: string): string[] {
   const f = new Intl.DateTimeFormat(lang, { weekday: "long", timeZone: "UTC" });
@@ -94,11 +72,10 @@ function Reminders(): ReactElement {
   };
 
   return (
-    <div className="flex flex-col gap-3">
-      <CardTitle>{t("habits.reminders.title")}</CardTitle>
-      {!native && <p className="m-0 text-muted">{t("habits.reminders.webNote")}</p>}
+    <div className="flex flex-col gap-2">
+      {!native && <p className="m-0 px-1 text-sm text-muted">{t("habits.reminders.webNote")}</p>}
       {stopped && (
-        <div role="status" className="flex flex-col items-start gap-2 rounded-lg bg-sunken p-3">
+        <div role="status" className="flex flex-col items-start gap-2 rounded-card bg-sunken p-4">
           <p className="m-0">{t("habits.reminders.autoStopped")}</p>
           <Button
             variant="soft"
@@ -111,38 +88,40 @@ function Reminders(): ReactElement {
           </Button>
         </div>
       )}
-      <Check label={t("habits.reminders.toggle")} checked={prefs.enabled} onChange={(v) => void toggle(v)} />
-      <p className="m-0 text-sm text-muted">{t("habits.reminders.help")}</p>
       {native && prefs.enabled && permission === "denied" && (
-        <p role="alert" className="m-0 text-danger">
+        <p role="alert" className="m-0 px-1 text-danger">
           {t("habits.reminders.denied")}
         </p>
       )}
-      <Field label={t("habits.reminders.time")} htmlFor={`${prefsId}-t1`}>
-        <input id={`${prefsId}-t1`} type="time" value={prefs.time} onChange={(e) => e.target.value && update({ time: e.target.value })} className={inputClass} />
-      </Field>
-      <Check label={t("habits.reminders.secondToggle")} checked={prefs.secondEnabled} onChange={(v) => update({ secondEnabled: v })} />
-      {prefs.secondEnabled && (
-        <Field label={t("habits.reminders.secondTime")} htmlFor={`${prefsId}-t2`}>
-          <input id={`${prefsId}-t2`} type="time" value={prefs.secondTime} onChange={(e) => e.target.value && update({ secondTime: e.target.value })} className={inputClass} />
-        </Field>
-      )}
-      <Field label={t("habits.reminders.intention")} htmlFor={`${prefsId}-i`}>
-        <input
-          id={`${prefsId}-i`}
-          type="text"
-          maxLength={120}
-          value={prefs.intention}
-          placeholder={t("habits.reminders.intentionPlaceholder")}
-          onChange={(e) => setPrefs({ ...prefs, intention: e.target.value })}
-          onBlur={() => void saveReminderPrefs(prefs)}
-          className={inputClass}
-          aria-describedby={`${prefsId}-ih`}
-        />
-        <span id={`${prefsId}-ih`} className="text-sm text-muted">
-          {t("habits.reminders.intentionHelp")}
-        </span>
-      </Field>
+      <SettingsGroup title={t("habits.reminders.title")} help={t("habits.reminders.help")}>
+        <SettingsSwitch label={t("habits.reminders.toggle")} checked={prefs.enabled} onChange={(v) => void toggle(v)} />
+        <SettingsRow label={t("habits.reminders.time")} htmlFor={`${prefsId}-t1`}>
+          <input id={`${prefsId}-t1`} type="time" value={prefs.time} onChange={(e) => e.target.value && update({ time: e.target.value })} className={inputClass} />
+        </SettingsRow>
+        <SettingsSwitch label={t("habits.reminders.secondToggle")} checked={prefs.secondEnabled} onChange={(v) => update({ secondEnabled: v })} />
+        {prefs.secondEnabled && (
+          <SettingsRow label={t("habits.reminders.secondTime")} htmlFor={`${prefsId}-t2`}>
+            <input id={`${prefsId}-t2`} type="time" value={prefs.secondTime} onChange={(e) => e.target.value && update({ secondTime: e.target.value })} className={inputClass} />
+          </SettingsRow>
+        )}
+      </SettingsGroup>
+      <SettingsGroup help={t("habits.reminders.intentionHelp")}>
+        <li className="flex flex-col gap-2 px-4 py-3">
+          <label htmlFor={`${prefsId}-i`} className="font-semibold">
+            {t("habits.reminders.intention")}
+          </label>
+          <input
+            id={`${prefsId}-i`}
+            type="text"
+            maxLength={120}
+            value={prefs.intention}
+            placeholder={t("habits.reminders.intentionPlaceholder")}
+            onChange={(e) => setPrefs({ ...prefs, intention: e.target.value })}
+            onBlur={() => void saveReminderPrefs(prefs)}
+            className="min-h-touch rounded-xl border border-line bg-bg px-3 text-fg"
+          />
+        </li>
+      </SettingsGroup>
     </div>
   );
 }
@@ -198,14 +177,11 @@ export function HabitSettings(): ReactElement | null {
   const worried = isValidHour(settings.worriedFromHour) ? settings.worriedFromHour : 18;
 
   return (
-    <Card className="flex flex-col gap-6">
-      <h2 className="m-0 text-xl font-bold">{t("habits.title")}</h2>
+    <div className="flex flex-col gap-5">
       <Reminders />
 
-      <div className="flex flex-col gap-3">
-        <CardTitle>{t("habits.rest.title")}</CardTitle>
-        <p className="m-0 text-sm text-muted">{t("habits.rest.help")}</p>
-        <Field label={t("habits.rest.label")} htmlFor={`${id}-rest`}>
+      <SettingsGroup title={t("habits.rest.title")} help={lockedUntil ? `${t("habits.rest.help")} ${t("habits.rest.locked", { date: formatDay(lockedUntil, lang) })}` : t("habits.rest.help")}>
+        <SettingsRow label={t("habits.rest.label")} htmlFor={`${id}-rest`}>
           <select
             id={`${id}-rest`}
             value={currentRest === null ? "" : String(currentRest)}
@@ -220,25 +196,24 @@ export function HabitSettings(): ReactElement | null {
               </option>
             ))}
           </select>
-        </Field>
-        {lockedUntil && <p className="m-0 text-sm text-muted">{t("habits.rest.locked", { date: formatDay(lockedUntil, lang) })}</p>}
-      </div>
+        </SettingsRow>
+      </SettingsGroup>
 
-      <div className="flex flex-col gap-3">
-        <CardTitle>{t("habits.pause.title")}</CardTitle>
-        <p className="m-0 text-sm text-muted">{t("habits.pause.help")}</p>
+      <SettingsGroup title={t("habits.pause.title")} help={t("habits.pause.help")}>
         {activePauseEnd ? (
           <>
-            <p role="status" className="m-0 font-semibold">
+            <li role="status" className="px-4 py-3 font-semibold">
               {t("habits.pause.active", { date: formatDay(activePauseEnd, lang) })}
-            </p>
-            <Button variant="soft" className="self-start" onClick={() => void resume()}>
-              {t("habits.pause.resume")}
-            </Button>
+            </li>
+            <li className="flex px-4 py-2">
+              <Button variant="soft" onClick={() => void resume()}>
+                {t("habits.pause.resume")}
+              </Button>
+            </li>
           </>
         ) : (
           <>
-            <Field label={t("habits.pause.days")} htmlFor={`${id}-pd`}>
+            <SettingsRow label={t("habits.pause.days")} htmlFor={`${id}-pd`}>
               <input
                 id={`${id}-pd`}
                 type="number"
@@ -247,20 +222,20 @@ export function HabitSettings(): ReactElement | null {
                 max={MAX_PAUSE_DAYS}
                 value={pauseDays}
                 onChange={(e) => setPauseDays(Math.min(MAX_PAUSE_DAYS, Math.max(1, Number(e.target.value) || 1)))}
-                className={inputClass}
+                className={`${inputClass} w-24`}
               />
-            </Field>
-            <Button variant="soft" className="self-start" onClick={() => void startPause()}>
-              {t("habits.pause.start", { count: pauseDays })}
-            </Button>
+            </SettingsRow>
+            <li className="flex px-4 py-2">
+              <Button variant="soft" onClick={() => void startPause()}>
+                {t("habits.pause.start", { count: pauseDays })}
+              </Button>
+            </li>
           </>
         )}
-      </div>
+      </SettingsGroup>
 
-      <div className="flex flex-col gap-3">
-        <CardTitle>{t("habits.worried.title")}</CardTitle>
-        <p className="m-0 text-sm text-muted">{t("habits.worried.help")}</p>
-        <Field label={t("habits.worried.label")} htmlFor={`${id}-w`}>
+      <SettingsGroup title={t("habits.worried.title")} help={t("habits.worried.help")}>
+        <SettingsRow label={t("habits.worried.label")} htmlFor={`${id}-w`}>
           <select id={`${id}-w`} value={worried} onChange={(e) => void setSetting(WORRIED_HOUR_KEY, Number(e.target.value))} className={inputClass}>
             {hours.map((h) => (
               <option key={h} value={h}>
@@ -268,9 +243,8 @@ export function HabitSettings(): ReactElement | null {
               </option>
             ))}
           </select>
-        </Field>
-      </div>
-    </Card>
+        </SettingsRow>
+      </SettingsGroup>
+    </div>
   );
 }
-

@@ -2,7 +2,11 @@ import { BrowserRouter, Route, Routes } from "react-router";
 import { Layout } from "./components/layout";
 import { ReminderBootstrap } from "./features/habits/reminder-bootstrap";
 import { LibraryScreen } from "./features/library/library-screen";
+import { AccountScreen } from "./features/profile/account-screen";
+import { AppearanceScreen } from "./features/profile/appearance-screen";
+import { BadgesScreen } from "./features/profile/badges-screen";
 import { ConnectorScreen } from "./features/profile/connector-screen";
+import { HabitsScreen } from "./features/profile/habits-screen";
 import { ReaderScreen } from "./features/reader/reader-screen";
 import { ReviewScreen } from "./features/review/review-screen";
 import { SyncBootstrap } from "./features/sync/sync-bootstrap";
@@ -23,7 +27,11 @@ export function App() {
           <Route path="library" element={<LibraryScreen />} />
           <Route path="crystallize" element={<CrystallizeScreen />} />
           <Route path="profile" element={<ProfileScreen />} />
+          <Route path="profile/account" element={<AccountScreen />} />
+          <Route path="profile/habits" element={<HabitsScreen />} />
           <Route path="profile/connector" element={<ConnectorScreen />} />
+          <Route path="profile/appearance" element={<AppearanceScreen />} />
+          <Route path="profile/badges" element={<BadgesScreen />} />
           <Route path="weekly" element={<WeeklyScreen />} />
         </Route>
       </Routes>

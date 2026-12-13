@@ -1,6 +1,6 @@
 import { useTranslation } from "@geodo/i18n";
 import { cn } from "@geodo/ui";
-import { BookOpen, CalendarCheck, Diamond, UserCircle } from "@phosphor-icons/react";
+import { BookOpen, CalendarCheck, Cards, Diamond, UserCircle } from "@phosphor-icons/react";
 import { DueBadge } from "../features/review/due-badge";
 import { NavLink } from "react-router";
 
@@ -18,21 +18,6 @@ export function SideRail() {
       className="fixed inset-y-0 left-0 z-10 hidden w-[calc(6rem+var(--inset-left))] flex-col border-e border-line bg-surface pt-[calc(1.5rem+var(--inset-top))] pr-3 pb-[calc(1.5rem+var(--inset-bottom))] pl-[calc(0.75rem+var(--inset-left))] md:flex lg:w-[calc(15rem+var(--inset-left))]"
     >
       <ul className="m-0 flex list-none flex-col gap-2 p-0">
-        <li>
-          <NavLink to="/" end className={item}>
-            <span className="relative">
-              <CalendarCheck size={26} weight="duotone" aria-hidden="true" />
-              <DueBadge />
-            </span>
-            {t("nav.today")}
-          </NavLink>
-        </li>
-        <li>
-          <NavLink to="/library" className={item}>
-            <BookOpen size={26} weight="duotone" aria-hidden="true" />
-            {t("nav.library")}
-          </NavLink>
-        </li>
         <li className="my-2">
           <NavLink
             to="/crystallize"
@@ -45,6 +30,27 @@ export function SideRail() {
           >
             <Diamond size={28} weight="fill" aria-hidden="true" />
             {t("nav.crystallize")}
+          </NavLink>
+        </li>
+        <li>
+          <NavLink to="/" end className={item}>
+            <CalendarCheck size={26} weight="duotone" aria-hidden="true" />
+            {t("nav.today")}
+          </NavLink>
+        </li>
+        <li>
+          <NavLink to="/library" className={item}>
+            <BookOpen size={26} weight="duotone" aria-hidden="true" />
+            {t("nav.library")}
+          </NavLink>
+        </li>
+        <li>
+          <NavLink to="/review" className={item}>
+            <span className="relative">
+              <Cards size={26} weight="duotone" aria-hidden="true" />
+              <DueBadge />
+            </span>
+            {t("nav.review")}
           </NavLink>
         </li>
         <li>

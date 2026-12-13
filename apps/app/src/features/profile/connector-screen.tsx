@@ -2,6 +2,7 @@ import { useTranslation } from "@geodo/i18n";
 import { Button, Card } from "@geodo/ui";
 import { useState } from "react";
 import { Link } from "react-router";
+import { SubpageHeader } from "../../components/settings";
 import { getServerUrl } from "../auth/session";
 import { useSyncState } from "../sync/sync-store";
 
@@ -41,10 +42,7 @@ export function ConnectorScreen() {
 
   return (
     <section className="flex flex-col gap-5">
-      <Link to="/profile" className={`${linkClass} self-start`}>
-        {t("connector.back")}
-      </Link>
-      <h1 className="text-3xl font-bold">{t("connector.title")}</h1>
+      <SubpageHeader title={t("connector.title")} />
 
       <Block id="cn-what" title={t("connector.what.title")}>
         <p className="m-0 text-muted">{t("connector.what.body")}</p>
@@ -63,7 +61,7 @@ export function ConnectorScreen() {
       ) : (
         <Card className="flex flex-col gap-2" role="status">
           <p className="m-0 text-muted">{t("connector.noServer.body")}</p>
-          <Link to="/profile#profile-account" className={linkClass}>
+          <Link to="/profile/account" className={linkClass}>
             {t("connector.noServer.link")}
           </Link>
         </Card>
