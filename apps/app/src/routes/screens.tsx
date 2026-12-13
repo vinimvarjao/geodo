@@ -2,10 +2,11 @@ import { useTranslation } from "@geodo/i18n";
 import { Card } from "@geodo/ui";
 import { Bolota, type BolotaState } from "../components/bolota";
 import { LanguageSwitcher } from "../components/language-switcher";
+export { CrystallizeScreen } from "../features/crystallize/crystallize-screen";
 import { SyncSection } from "../features/sync/sync-section";
 import { ThemeSwitcher } from "../components/theme-switcher";
 
-type Section = "crystallize" | "profile";
+type Section = "profile";
 
 function Screen({ section, bolota, children }: { section: Section; bolota: BolotaState; children?: React.ReactNode }) {
   const { t } = useTranslation();
@@ -20,8 +21,6 @@ function Screen({ section, bolota, children }: { section: Section; bolota: Bolot
     </section>
   );
 }
-
-export const CrystallizeScreen = () => <Screen section="crystallize" bolota="open" />;
 
 export function ProfileScreen() {
   return (

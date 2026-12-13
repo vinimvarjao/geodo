@@ -13,8 +13,10 @@
     "icons": "node scripts/generate-icons.mjs"
   },
   "dependencies": {
+    "@capacitor-community/speech-recognition": "^8.0.0",
     "@capacitor/android": "^8.7.1",
     "@capacitor/app": "^8.1.2",
+    "@capacitor/browser": "^8.0.5",
     "@capacitor/core": "^8.7.1",
     "@capacitor/device": "^8.0.3",
     "@capacitor/preferences": "^8.0.1",

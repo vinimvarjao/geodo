@@ -1,5 +1,6 @@
-import type { SyncAnnotation, SyncBook, SyncEvent, SyncPosition, SyncSetting } from "@geodo/client";
+import type { SyncAnnotation, SyncBook, SyncEvent, SyncPosition, SyncReflection, SyncSetting } from "@geodo/client";
 import { parseHlc } from "./hlc";
+import { crystalFromUnknown, type Reflection } from "./reflections";
 import type { Annotation, Book, EventRow, Position, SettingRow } from "./types";
 
 const iso = (ms: number): string => new Date(ms).toISOString();
@@ -118,3 +119,45 @@ export const eventFromSync = (r: SyncEvent): EventRow => ({ ...r, dirty: 0 });
 export const settingToSync = (s: SettingRow): SyncSetting => ({ key: s.key, value: s.value, hlc: s.hlc });
 
 export const settingFromSync = (r: SyncSetting): SettingRow => ({ ...r, dirty: 0 });
+
+export function reflectionToSync(r: Reflection): SyncReflection {
+  return {
+    id: r.id,
+    sourceType: r.sourceType,
+    sourceId: r.sourceId,
+    sourceTitle: r.sourceTitle,
+    prompt: r.prompt,
+    text: r.text,
+    inputMode: r.inputMode,
+    audioSeconds: r.audioSeconds,
+    createdAt: iso(r.createdAt),
+    status: r.status,
+    crystal: r.crystal,
+    crystallizedAt: r.crystallizedAt === null ? null : iso(r.crystallizedAt),
+    hlc: r.hlc,
+    deletedAt: r.deletedAt === undefined ? null : iso(r.deletedAt),
+  };
+}
+
+/** Keeps device-local fields (lang) from the existing row; never creates cards (the server does for MCP crystals). */
+export function reflectionFromSync(r: SyncReflection, local?: Reflection): Reflection {
+  const crystal = r.status === "crystallized" ? crystalFromUnknown(r.crystal) : null;
+  return {
+    ...local,
+    id: r.id,
+    sourceType: r.sourceType,
+    sourceId: r.sourceId,
+    sourceTitle: r.sourceTitle,
+    prompt: r.prompt,
+    text: r.text,
+    inputMode: r.inputMode,
+    audioSeconds: r.audioSeconds,
+    createdAt: ms(r.createdAt),
+    status: r.status,
+    crystal,
+    crystallizedAt: r.crystallizedAt === null ? null : ms(r.crystallizedAt),
+    hlc: r.hlc,
+    deletedAt: r.deletedAt === null ? undefined : ms(r.deletedAt),
+    dirty: 0,
+  };
+}

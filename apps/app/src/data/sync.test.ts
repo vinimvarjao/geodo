@@ -189,3 +189,70 @@ describe("cursor and paging", () => {
     expect(sizes).toEqual([2, 1]);
   });
 });
+
+describe("reflections sync", () => {
+  const remote = (hlc: string, over: Record<string, unknown> = {}) => ({
+    id: "r1",
+    sourceType: "book" as const,
+    sourceId: "b1",
+    sourceTitle: "Book",
+    prompt: "recall" as const,
+    text: "remote text",
+    inputMode: "text" as const,
+    audioSeconds: null,
+    createdAt: "2026-01-01T00:00:00.000Z",
+    status: "pending" as const,
+    crystal: null,
+    crystallizedAt: null,
+    hlc,
+    deletedAt: null,
+    ...over,
+  });
+  const localRow = (over = {}) => ({
+    id: "r1",
+    sourceType: "book" as const,
+    sourceId: "b1",
+    sourceTitle: "Book",
+    prompt: "recall" as const,
+    text: "local text",
+    inputMode: "text" as const,
+    audioSeconds: null,
+    lang: "en" as const,
+    createdAt: 1000,
+    status: "pending" as const,
+    crystal: null,
+    crystallizedAt: null,
+    hlc: h(1000, DEVICE),
+    dirty: 1 as const,
+    ...over,
+  });
+
+  it("pushes dirty reflections and clears the flag", async () => {
+    await db.reflections.add(localRow());
+    const sync = vi.fn(async (req: SyncRequest) => {
+      expect(req.changes.reflections?.[0]).toMatchObject({ id: "r1", createdAt: "1970-01-01T00:00:01.000Z", deletedAt: null });
+      return ok({});
+    });
+    await syncCycle({ deviceId: DEVICE, sync, db });
+    expect((await db.reflections.get("r1"))?.dirty).toBe(0);
+  });
+
+  it("applies a newer remote crystal, keeping the device language, and ignores older ones", async () => {
+    await db.reflections.add(localRow({ dirty: 0 }));
+    const crystal = { summary: "S", feedback: "F", misconceptions: [], gaps: [], connections: [], questions: [], flashcards: [] };
+    const newer = remote(h(5000), { status: "crystallized", crystal, crystallizedAt: "2026-01-02T00:00:00.000Z" });
+    await syncCycle({ deviceId: DEVICE, receive: (x) => x, sync: async () => ok({ changes: { reflections: [newer] } }), db });
+    const got = await db.reflections.get("r1");
+    expect(got).toMatchObject({ status: "crystallized", lang: "en", dirty: 0, hlc: h(5000) });
+    expect(got?.crystal?.summary).toBe("S");
+
+    await syncCycle({ deviceId: DEVICE, receive: (x) => x, sync: async () => ok({ changes: { reflections: [remote(h(100), { text: "stale" })] } }), db });
+    expect((await db.reflections.get("r1"))?.text).toBe("remote text");
+  });
+
+  it("local edit with a newer hlc wins over the remote copy", async () => {
+    await db.reflections.add(localRow({ hlc: h(9000, DEVICE) }));
+    await syncCycle({ deviceId: DEVICE, receive: (x) => x, sync: async () => ok({ changes: { reflections: [remote(h(2000))] } }), db });
+    expect((await db.reflections.get("r1"))?.text).toBe("local text");
+  });
+});
