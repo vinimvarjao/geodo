@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.turbo/
+.astro/
+.env
+.env.*
+!.env.example
+*.keystore
+*.jks
+android/app/build/
+.DS_Store
+# internal planning notes (not published)
+pesquisa/
+PLANO.md
