@@ -1,3 +1,4 @@
+import { Capacitor } from "@capacitor/core";
 import { Outlet } from "react-router";
 import { BottomNav } from "./bottom-nav";
 import { SideRail } from "./side-rail";
@@ -14,7 +15,8 @@ export function Layout() {
         </main>
       </div>
       <BottomNav />
-      <UpdateToast />
+      {/* Native builds update through the APK; the service worker (and its toast) is web-only. */}
+      {!Capacitor.isNativePlatform() && <UpdateToast />}
     </div>
   );
 }

@@ -5,7 +5,10 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import "./app.css";
+import { removeServiceWorkerOnNative } from "./lib/native-sw";
 import { ThemeProvider } from "./lib/theme";
+
+void removeServiceWorkerOnNative().catch(() => undefined);
 
 setPdfAssetBase({
   cMapUrl: new URL(`${import.meta.env.BASE_URL}pdfjs/cmaps/`, window.location.href).href,
