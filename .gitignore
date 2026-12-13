@@ -12,3 +12,12 @@ android/app/build/
 # internal planning notes (not published)
 pesquisa/
 PLANO.md
+
+# app
+apps/app/android/app/build/
+apps/app/android/.gradle/
+apps/app/android/local.properties
+apps/app/android/capacitor-cordova-android-plugins/
+apps/app/android/app/src/main/assets/public/
+apps/app/android/app/src/main/assets/capacitor*.json
+dist/
