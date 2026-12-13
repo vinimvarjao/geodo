@@ -72,7 +72,8 @@ export function ArticleScreen() {
   const html = useMemo(() => (item?.contentHtml ? sanitizeArticleHtml(item.contentHtml) : ""), [item?.contentHtml]);
   const hasText = html.length > 0;
 
-  useArticleTracking(item?.id, hasText);
+  // Time on the summary or the paywall notice counts too: the reader is still reading.
+  useArticleTracking(item?.id, Boolean(item));
 
   useEffect(() => {
     window.scrollTo(0, 0);

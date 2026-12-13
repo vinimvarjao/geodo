@@ -1,6 +1,6 @@
 import { newsItems, newsSaved, newsSources, type Database } from "@geodo/db";
 import { NEWS_TOPICS, type NewsItem, type NewsItemFull, type NewsSource, type NewsTopic } from "@geodo/client";
-import { count, desc, eq } from "drizzle-orm";
+import { and, count, desc, eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
 import type { AppEnv } from "../../auth.js";
@@ -8,7 +8,7 @@ import { HttpError } from "../../http.js";
 import { CATALOG, catalogByKey } from "./catalog.js";
 import { discoverFeeds, looksLikeFeed, parseFeedXml, type ParsedFeed } from "./feed.js";
 import { FetchError, gatedFetch } from "./http.js";
-import { FEED_MAX_BYTES, queueExtraction, refreshSource, startLoop, storeItems } from "./ingest.js";
+import { FEED_MAX_BYTES, queueExtraction, refreshSource, runExtraction, startLoop, storeItems } from "./ingest.js";
 import { isPublicHttpUrl } from "./url.js";
 import { resolveYoutubeFeed } from "./youtube.js";
 
@@ -249,6 +249,13 @@ export function createNewsSourcesRouter(db: Database) {
 
   router.get("/items/:id", async (c) => {
     const id = idParam(c.req.param("id"));
+    // Opening an article that the background queue has not reached yet: extract it now
+    // (one page fetch, bounded by the fetch timeout) so the reader gets the full text.
+    const [pending] = await db
+      .select({ id: newsItems.id })
+      .from(newsItems)
+      .where(and(eq(newsItems.id, id), eq(newsItems.kind, "article"), eq(newsItems.extractStatus, "pending")));
+    if (pending && process.env.NEWS_EXTRACT_ON_DEMAND !== "off") await runExtraction(db, 1, id).catch(() => 0);
     const [r] = await db
       .select({ item: newsItems, source: newsSources, saved: newsSaved.itemId })
       .from(newsItems)

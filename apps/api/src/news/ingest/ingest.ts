@@ -9,7 +9,7 @@ export const FEED_MAX_BYTES = 2 * 1024 * 1024;
 export const KEEP_DAYS = 30;
 export const SIGNAL_KEEP_DAYS = 90;
 export const MAX_ITEMS_PER_FETCH = 100;
-export const EXTRACT_PER_RUN = 20;
+export const EXTRACT_PER_RUN = 60;
 export const OVERALL_CONCURRENCY = 3;
 const FEED_CONTENT_MIN_WORDS = 150;
 const DAY = 24 * 3600_000;
@@ -118,8 +118,8 @@ export async function refreshSource(db: Database, source: SourceRow): Promise<{ 
   }
 }
 
-/** Fills content for pending articles, newest first, sequentially. */
-export async function runExtraction(db: Database, limit = EXTRACT_PER_RUN): Promise<number> {
+/** Fills content for pending articles, newest first, sequentially. `onlyId` extracts one item on demand. */
+export async function runExtraction(db: Database, limit = EXTRACT_PER_RUN, onlyId?: string): Promise<number> {
   const pending = await db
     .select({
       id: newsItems.id,
@@ -129,7 +129,14 @@ export async function runExtraction(db: Database, limit = EXTRACT_PER_RUN): Prom
     })
     .from(newsItems)
     .innerJoin(newsSources, eq(newsSources.id, newsItems.sourceId))
-    .where(and(eq(newsItems.kind, "article"), eq(newsItems.extractStatus, "pending"), eq(newsSources.enabled, true)))
+    .where(
+      and(
+        eq(newsItems.kind, "article"),
+        eq(newsItems.extractStatus, "pending"),
+        eq(newsSources.enabled, true),
+        onlyId ? eq(newsItems.id, onlyId) : undefined,
+      ),
+    )
     .orderBy(desc(newsItems.publishedAt))
     .limit(limit);
   let done = 0;
