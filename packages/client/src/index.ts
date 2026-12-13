@@ -1,3 +1,4 @@
+export * from "./sync-protocol";
 export type ApiError = {
   kind: "http" | "network" | "aborted";
   status: number;
