@@ -1,0 +1,73 @@
+---
+import "@fontsource/atkinson-hyperlegible-next/400.css";
+import "@fontsource/atkinson-hyperlegible-next/700.css";
+import "@fontsource/literata/500.css";
+import "@fontsource/literata/700.css";
+import "../styles/global.css";
+import { content, SITE, REPO, type Locale } from "../i18n/content";
+
+interface Props { locale: Locale }
+const { locale } = Astro.props;
+const c = content[locale];
+const url = (l: Locale) => new URL(content[l].path, SITE).href;
+const canonical = url(locale);
+const other: Locale = locale === "en" ? "pt-br" : "en";
+const ogImage = new URL("/og.svg", SITE).href;
+
+const softwareApplication = {
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  name: "Geodo",
+  description: c.description,
+  url: canonical,
+  applicationCategory: "EducationalApplication",
+  operatingSystem: "Android, Web",
+  inLanguage: c.lang,
+  license: "https://www.gnu.org/licenses/gpl-3.0.html",
+  codeRepository: REPO,
+  offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+};
+const faqPage = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  inLanguage: c.lang,
+  mainEntity: c.faq.items.map((i) => ({
+    "@type": "Question",
+    name: i.q,
+    acceptedAnswer: { "@type": "Answer", text: i.a },
+  })),
+};
+---
+<!doctype html>
+<html lang={c.lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{c.title}</title>
+    <meta name="description" content={c.description} />
+    <meta name="theme-color" content="#0FA3A3" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="canonical" href={canonical} />
+    <link rel="alternate" hreflang="en" href={url("en")} />
+    <link rel="alternate" hreflang="pt-BR" href={url("pt-br")} />
+    <link rel="alternate" hreflang="x-default" href={url("en")} />
+    <link rel="alternate" type="text/plain" href={new URL("/llms.txt", SITE).href} title="llms.txt" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Geodo" />
+    <meta property="og:title" content={c.title} />
+    <meta property="og:description" content={c.description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:locale" content={c.ogLocale} />
+    <meta property="og:locale:alternate" content={content[other].ogLocale} />
+    <meta property="og:image" content={ogImage} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={c.title} />
+    <meta name="twitter:description" content={c.description} />
+    <meta name="twitter:image" content={ogImage} />
+    <script type="application/ld+json" set:html={JSON.stringify(softwareApplication)} />
+    <script type="application/ld+json" set:html={JSON.stringify(faqPage)} />
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>

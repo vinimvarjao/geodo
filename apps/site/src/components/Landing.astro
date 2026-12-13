@@ -1,0 +1,77 @@
+---
+import { content, APP_URL, REPO, type Locale } from "../i18n/content";
+interface Props { locale: Locale }
+const { locale } = Astro.props;
+const c = content[locale];
+---
+<header class="top">
+  <a class="brand" href={c.path} aria-label="Geodo">
+    <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><path d="M16 2 28 12 23 29H9L4 12Z" fill="#0FA3A3"/><path d="M16 2 12 12h8Z M12 12 9 29h14l-3-17Z" fill="#fff" opacity=".28"/></svg>
+    <span>Geodo</span>
+  </a>
+  <nav aria-label="Main">
+    <a href="#how">{c.nav.how}</a>
+    <a href="#features">{c.nav.features}</a>
+    <a href="#faq">{c.nav.faq}</a>
+    <a href={REPO} rel="noopener">{c.nav.source}</a>
+    <a class="lang" href={c.switchHref} hreflang={locale === "en" ? "pt-BR" : "en"}>{c.switchLabel}</a>
+  </nav>
+</header>
+
+<main>
+  <section class="hero">
+    <h1>{c.hero.title}</h1>
+    <p class="lead">{c.hero.lead}</p>
+    <p class="actions">
+      <a class="btn primary" href={APP_URL}>{c.hero.cta}</a>
+      <a class="btn" href={REPO} rel="noopener">{c.hero.ctaSecondary}</a>
+    </p>
+  </section>
+
+  <section id="how" class="band">
+    <h2>{c.how.title}</h2>
+    <ol class="steps">
+      {c.how.steps.map((s, i) => (
+        <li>
+          <span class="num" aria-hidden="true">{i + 1}</span>
+          <h3>{s.name}</h3>
+          <p>{s.text}</p>
+        </li>
+      ))}
+    </ol>
+  </section>
+
+  <section id="features">
+    <h2>{c.features.title}</h2>
+    <ul class="grid">
+      {c.features.items.map((f) => (
+        <li>
+          <h3>{f.name}</h3>
+          <p>{f.text}</p>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <section id="faq" class="band">
+    <h2>{c.faq.title}</h2>
+    <div class="faq">
+      {c.faq.items.map((f) => (
+        <details>
+          <summary>{f.q}</summary>
+          <p>{f.a}</p>
+        </details>
+      ))}
+    </div>
+  </section>
+
+  <section class="open">
+    <h2>{c.open.title}</h2>
+    <p>{c.open.text}</p>
+    <p><a class="btn primary" href={REPO} rel="noopener">{c.open.cta}</a></p>
+  </section>
+</main>
+
+<footer>
+  <p>{c.footer}</p>
+</footer>
