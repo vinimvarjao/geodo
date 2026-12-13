@@ -1,7 +1,7 @@
 import { useTranslation } from "@geodo/i18n";
 import { Button } from "@geodo/ui";
 import { Cloud, Plus, Trash } from "@phosphor-icons/react";
-import { useRef, useState, type DragEvent } from "react";
+import { useRef, useState, type DragEvent, type ReactNode } from "react";
 import { Link } from "react-router";
 import { Bolota } from "../../components/bolota";
 import { Sheet } from "../../components/sheet";
@@ -10,7 +10,9 @@ import { db } from "../../data/db";
 import { useLive } from "../../data/live";
 import type { Book } from "../../data/types";
 import { SyncHeaderIcon } from "../sync/sync-header-icon";
+import { NewsFeed } from "../news/news-feed";
 import { BookCover } from "./book-cover";
+import { LibraryTabs, useLibraryTab } from "./library-tabs";
 
 async function loadLibrary() {
   const [books, progress, stored] = await Promise.all([db.books.toArray(), bookProgressMap(), db.files.toCollection().primaryKeys()]);
@@ -22,6 +24,25 @@ async function loadLibrary() {
 }
 
 export function LibraryScreen() {
+  const { t } = useTranslation();
+  const [tab, setTab] = useLibraryTab();
+  const tabs = <LibraryTabs value={tab} onChange={setTab} />;
+  if (tab === "books") return <BooksView tabs={tabs} />;
+  return (
+    <section className="flex flex-col gap-4">
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="text-3xl font-bold">{t("library.title")}</h1>
+        <SyncHeaderIcon />
+      </div>
+      {tabs}
+      <div role="tabpanel" id={`library-panel-${tab}`} aria-labelledby={`library-tab-${tab}`}>
+        <NewsFeed key={tab} kind={tab === "news" ? "article" : "video"} />
+      </div>
+    </section>
+  );
+}
+
+function BooksView({ tabs }: { tabs: ReactNode }) {
   const { t } = useTranslation();
   const data = useLive(loadLibrary);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -98,6 +119,8 @@ export function LibraryScreen() {
           }}
         />
       </div>
+      {tabs}
+      <div role="tabpanel" id="library-panel-books" aria-labelledby="library-tab-books" className="contents">
       <p role="status" className="m-0 min-h-6 text-muted">
         {message}
       </p>
@@ -162,6 +185,8 @@ export function LibraryScreen() {
           })}
         </ul>
       )}
+
+      </div>
 
       {dragging && (
         <div

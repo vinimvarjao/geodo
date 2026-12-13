@@ -1,5 +1,6 @@
 import Dexie, { type EntityTable, type Table } from "dexie";
 import { rekeyBooks } from "./book-id";
+import type { NewsCacheRow } from "../features/news/cache";
 import type { Reflection } from "./reflections";
 import type { Annotation, Book, CardRow, EventRow, FileRow, MetaRow, Position, SettingRow } from "./types";
 
@@ -13,6 +14,7 @@ export class GeodoDb extends Dexie {
   meta!: EntityTable<MetaRow, "key">;
   cards!: EntityTable<CardRow, "id">;
   reflections!: EntityTable<Reflection, "id">;
+  newsCache!: EntityTable<NewsCacheRow, "id">;
 
   constructor(name = "geodo") {
     super(name);
@@ -45,6 +47,8 @@ export class GeodoDb extends Dexie {
     });
     // Version 10 (gaps are fine) leaves room for other schema bumps in between.
     this.version(10).stores({ cards: "id, reflectionId, due, hlc, deletedAt, dirty" });
+    // Local-only cache of opened news items (never synced).
+    this.version(20).stores({ newsCache: "id, cachedAt, saved" });
   }
 }
 

@@ -3,17 +3,33 @@ import { resolveLocale, useTranslation } from "@geodo/i18n";
 import { Button, Card } from "@geodo/ui";
 import { MicrophoneIcon, StopIcon } from "@phosphor-icons/react";
 import { useRef, useState } from "react";
+import { useSearchParams } from "react-router";
 import { Bolota } from "../../components/bolota";
 import { db } from "../../data/db";
 import { appendEvent, loadGeodoEvents } from "../../data/events";
 import { loadGeodoState } from "../../data/geodo-state";
 import { useLive } from "../../data/live";
 import { countWords, createReflection, type ReflectionPrompt } from "../../data/reflections";
+import { recentCached } from "../news/cache";
+import { sendSignal } from "../news/hub";
 import { ReflectionLists } from "./pending-list";
 import { useSpeech } from "./use-speech";
 
 const FULL_WORDS = 40;
 const OTHER = "__other__";
+const NEWS_PREFIX = "news:";
+const MIN_RECENT = 15;
+
+interface NewsSource {
+  id: string;
+  kind: "article" | "video";
+  title: string;
+}
+
+async function loadRecentNews(): Promise<NewsSource[]> {
+  return (await recentCached(MIN_RECENT)).map((r) => ({ id: r.id, kind: r.item.kind, title: r.item.title }));
+}
+
 const PROMPTS: readonly ReflectionPrompt[] = ["recall", "feynman", "free"];
 
 async function loadSources() {
@@ -37,6 +53,14 @@ export function CrystallizeScreen() {
   const { t, i18n } = useTranslation();
   const lang = resolveLocale(i18n.resolvedLanguage);
   const sources = useLive(loadSources);
+  const recentNews = useLive(loadRecentNews);
+  const [params] = useSearchParams();
+  const presetId = params.get("sourceId");
+  const preset: NewsSource | null =
+    presetId && (params.get("sourceType") === "article" || params.get("sourceType") === "video")
+      ? { id: presetId, kind: params.get("sourceType") as "article" | "video", title: params.get("sourceTitle") ?? "" }
+      : null;
+  const newsSources = [...(preset ? [preset] : []), ...(recentNews ?? []).filter((n) => n.id !== preset?.id)];
   const [chosen, setChosen] = useState<string>("");
   const [otherTitle, setOtherTitle] = useState("");
   const [prompt, setPrompt] = useState<ReflectionPrompt>("recall");
@@ -52,14 +76,15 @@ export function CrystallizeScreen() {
     setText((prev) => (prev && !/\s$/.test(prev) ? `${prev} ${spoken}` : `${prev}${spoken}`));
   });
 
-  const bookId = chosen || sources?.today[0]?.id || "";
+  const bookId = chosen || (preset ? `${NEWS_PREFIX}${preset.id}` : "") || sources?.today[0]?.id || "";
   const effective = bookId || (sources && sources.today.length === 0 && sources.others.length === 0 ? OTHER : bookId);
   const isOther = effective === OTHER;
   const words = countWords(text);
 
   async function save() {
-    const book = isOther ? undefined : [...(sources?.today ?? []), ...(sources?.others ?? [])].find((b) => b.id === effective);
-    const sourceTitle = isOther ? otherTitle.trim() : (book?.title ?? "");
+    const newsItem = effective.startsWith(NEWS_PREFIX) ? newsSources.find((n) => `${NEWS_PREFIX}${n.id}` === effective) : undefined;
+    const book = isOther || newsItem ? undefined : [...(sources?.today ?? []), ...(sources?.others ?? [])].find((b) => b.id === effective);
+    const sourceTitle = isOther ? otherTitle.trim() : (newsItem?.title ?? book?.title ?? "");
     if (!sourceTitle) return setError(t("crystallize.needSource"));
     if (words === 0) return setError(t("crystallize.needText"));
     setError(null);
@@ -69,8 +94,8 @@ export function CrystallizeScreen() {
       const before = await xpTotal(at);
       const audioSeconds = speech.seconds;
       const reflection = await createReflection({
-        sourceType: book ? "book" : "other",
-        sourceId: book?.id ?? null,
+        sourceType: newsItem ? newsItem.kind : book ? "book" : "other",
+        sourceId: newsItem?.id ?? book?.id ?? null,
         sourceTitle,
         prompt,
         text: text.trim(),
@@ -84,8 +109,9 @@ export function CrystallizeScreen() {
         wordCount: words,
         ...(audioSeconds > 0 ? { audioSeconds } : {}),
         ...(prompt === "feynman" ? { feynman: true } : {}),
-        sourceId: book?.id ?? reflection.id,
+        sourceId: newsItem?.id ?? book?.id ?? reflection.id,
       });
+      if (newsItem) sendSignal("crystallized", newsItem.id);
       const after = await xpTotal(at + 1);
       setGainedXp(Math.max(0, after - before));
       setText("");
@@ -157,6 +183,15 @@ export function CrystallizeScreen() {
                   {sources.others.map((b) => (
                     <option key={b.id} value={b.id}>
                       {b.title}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
+              {newsSources.length > 0 && (
+                <optgroup label={t("crystallize.source.news")}>
+                  {newsSources.map((n) => (
+                    <option key={n.id} value={`${NEWS_PREFIX}${n.id}`}>
+                      {n.title}
                     </option>
                   ))}
                 </optgroup>
