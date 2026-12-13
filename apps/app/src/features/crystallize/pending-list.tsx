@@ -1,6 +1,7 @@
 import { resolveLocale, useTranslation, type Locale } from "@geodo/i18n";
 import { Button, Card, CardTitle } from "@geodo/ui";
 import { useState } from "react";
+import { Link } from "react-router";
 import { deleteReflection, countWords, listReflections, type Reflection } from "../../data/reflections";
 import { useLive } from "../../data/live";
 import { CrystalView } from "./crystal-view";
@@ -138,6 +139,9 @@ export function ReflectionLists() {
         <Card className="flex flex-col gap-1">
           <CardTitle>{t("crystallize.connector.title")}</CardTitle>
           <p className="m-0 text-muted">{t("crystallize.connector.body")}</p>
+          <Link to="/profile/connector" className="inline-flex min-h-touch items-center font-semibold text-action underline">
+            {t("crystallize.connector.link")}
+          </Link>
         </Card>
       </section>
       <section className="flex flex-col gap-3" aria-labelledby="done-title">
