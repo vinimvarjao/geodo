@@ -1,0 +1,55 @@
+import { useTranslation } from "@geodo/i18n";
+import { cn } from "@geodo/ui";
+import { BookOpen, CalendarCheck, Diamond, UserCircle } from "@phosphor-icons/react";
+import { NavLink } from "react-router";
+
+const item = ({ isActive }: { isActive: boolean }) =>
+  cn(
+    "flex min-h-11 items-center gap-3 rounded-2xl px-3 py-2 text-base font-semibold max-lg:flex-col max-lg:gap-0.5 max-lg:text-xs lg:px-4",
+    isActive ? "bg-action-soft text-on-action-soft" : "text-muted hover:bg-sunken",
+  );
+
+export function SideRail() {
+  const { t } = useTranslation();
+  return (
+    <nav
+      aria-label={t("nav.label")}
+      className="fixed inset-y-0 left-0 z-10 hidden w-24 flex-col border-e border-line bg-surface px-3 py-6 md:flex lg:w-60"
+    >
+      <ul className="m-0 flex list-none flex-col gap-2 p-0">
+        <li>
+          <NavLink to="/" end className={item}>
+            <CalendarCheck size={26} weight="duotone" aria-hidden="true" />
+            {t("nav.today")}
+          </NavLink>
+        </li>
+        <li>
+          <NavLink to="/library" className={item}>
+            <BookOpen size={26} weight="duotone" aria-hidden="true" />
+            {t("nav.library")}
+          </NavLink>
+        </li>
+        <li className="my-2">
+          <NavLink
+            to="/crystallize"
+            className={({ isActive }) =>
+              cn(
+                "flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-3xl bg-action px-3 py-3 text-sm font-bold text-on-action shadow-lg lg:flex-row lg:gap-3 lg:text-base",
+                isActive && "ring-4 ring-accent",
+              )
+            }
+          >
+            <Diamond size={28} weight="fill" aria-hidden="true" />
+            {t("nav.crystallize")}
+          </NavLink>
+        </li>
+        <li>
+          <NavLink to="/profile" className={item}>
+            <UserCircle size={26} weight="duotone" aria-hidden="true" />
+            {t("nav.profile")}
+          </NavLink>
+        </li>
+      </ul>
+    </nav>
+  );
+}

@@ -7,8 +7,8 @@ android {
         applicationId "com.forjacorp.geodo"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode (System.getenv("GEODO_VERSION_CODE") ?: "1").toInteger()
+        versionName System.getenv("GEODO_VERSION_NAME") ?: "1.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -16,8 +16,21 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    def releaseKeystore = System.getenv("GEODO_KEYSTORE_FILE")
+    signingConfigs {
+        if (releaseKeystore) {
+            release {
+                storeFile file(releaseKeystore)
+                storePassword System.getenv("GEODO_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("GEODO_KEY_ALIAS")
+                keyPassword System.getenv("GEODO_KEY_PASSWORD")
+            }
+        }
+    }
     buildTypes {
         release {
+            // without a keystore the release build falls back to the debug key so local builds still install
+            signingConfig releaseKeystore ? signingConfigs.release : signingConfigs.debug
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

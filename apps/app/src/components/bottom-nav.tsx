@@ -13,7 +13,7 @@ export function BottomNav() {
   return (
     <nav
       aria-label={t("nav.label")}
-      className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)]"
+      className="fixed inset-x-0 bottom-0 z-10 border-t md:hidden border-line bg-surface pb-[env(safe-area-inset-bottom)]"
     >
       <ul className="m-0 mx-auto flex max-w-xl list-none items-end p-0">
         <li className="flex flex-1">
