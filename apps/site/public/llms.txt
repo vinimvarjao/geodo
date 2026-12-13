@@ -1,0 +1,14 @@
+# Geodo
+
+> Geodo is a free, open-source (GPL-3.0) reading companion for Android and the web. It combines an ebook reader (EPUB, MOBI, AZW3, PDF) with Kindle-style sync, an anti-bubble news and YouTube feed, a "crystallize" step where you write or speak what you learned and your own Claude or ChatGPT subscription structures it through an MCP connector (no API key), and Duolingo-style daily streaks with Bolota the armadillo mascot. It can be self-hosted.
+
+## Pages
+
+- [Geodo (English)](https://geodo.forjacorp.com/): overview, how it works, features and FAQ
+- [Geodo (Português do Brasil)](https://geodo.forjacorp.com/pt-br/): the same content in Brazilian Portuguese
+
+## Links
+
+- [Web app](https://geodo-app.forjacorp.com)
+- [API](https://geodo-api.forjacorp.com)
+- [Source code](https://github.com/vinimvarjao/geodo): GPL-3.0 licensed
