@@ -15,6 +15,8 @@ import {
   integer,
   boolean,
   check,
+  vector,
+  real,
 } from "drizzle-orm/pg-core";
 
 export const bookFormat = pgEnum("book_format", ["epub", "mobi", "azw3", "fb2", "cbz", "pdf"]);
@@ -261,3 +263,121 @@ export const oauthTokens = pgTable(
     index("oauth_tokens_family_idx").on(t.familyId),
   ],
 );
+
+/* ---------------------------------------------------------------------------
+ * News & video (M5). Single-owner instance: rows belong to the instance owner.
+ * Ingestion (apps/api/src/news/ingest) writes sources/items; ranking
+ * (apps/api/src/news/rank) fills embeddings/topics and owns news_model.
+ * ------------------------------------------------------------------------- */
+
+export const newsSourceKind = pgEnum("news_source_kind", ["rss", "youtube"]);
+export const newsItemKind = pgEnum("news_item_kind", ["article", "video"]);
+
+export const newsSources = pgTable(
+  "news_sources",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    kind: newsSourceKind("kind").notNull(),
+    /** Feed URL actually fetched (RSS/Atom, RSSHub route or YouTube channel feed). */
+    feedUrl: text("feed_url").notNull(),
+    siteUrl: text("site_url"),
+    name: text("name").notNull(),
+    lang: text("lang"),
+    /** Editorial lean estimate in [-1, +1] (left … right); null = unknown/non-political. */
+    bias: real("bias"),
+    biasNote: text("bias_note"),
+    topics: jsonb("topics").$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+    paywall: boolean("paywall").notNull().default(false),
+    enabled: boolean("enabled").notNull().default(true),
+    /** Key in the seed catalog when added from it. */
+    catalogKey: text("catalog_key"),
+    lastFetchedAt: timestamp("last_fetched_at", { withTimezone: true }),
+    lastError: text("last_error"),
+    etag: text("etag"),
+    lastModified: text("last_modified"),
+    ...timestamps,
+  },
+  (t) => [uniqueIndex("news_sources_feed_unique").on(t.feedUrl)],
+);
+
+export const newsItems = pgTable(
+  "news_items",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    sourceId: uuid("source_id")
+      .notNull()
+      .references(() => newsSources.id, { onDelete: "cascade" }),
+    kind: newsItemKind("kind").notNull(),
+    /** Canonical URL (tracking params stripped); unique per instance. */
+    url: text("url").notNull(),
+    guid: text("guid"),
+    title: text("title").notNull(),
+    summary: text("summary"),
+    author: text("author"),
+    imageUrl: text("image_url"),
+    lang: text("lang"),
+    publishedAt: timestamp("published_at", { withTimezone: true }).notNull(),
+    /** Sanitized article HTML (Readability + DOMPurify); null if not extracted/paywalled. */
+    contentHtml: text("content_html"),
+    contentText: text("content_text"),
+    wordCount: integer("word_count"),
+    videoId: text("video_id"),
+    durationSeconds: integer("duration_seconds"),
+    transcript: text("transcript"),
+    extractStatus: text("extract_status").notNull().default("pending"), // pending | ok | failed | skipped
+    /** Filled by ranking: multilingual-e5-small, normalized. */
+    embedding: vector("embedding", { dimensions: 384 }),
+    /** Filled by ranking: topic key from the fixed taxonomy (NEWS_TOPICS). */
+    topic: text("topic"),
+    /** Filled by ranking: event cluster id (same story across sources). */
+    eventId: text("event_id"),
+    ...timestamps,
+  },
+  (t) => [
+    uniqueIndex("news_items_url_unique").on(t.url),
+    index("news_items_published_idx").on(t.publishedAt),
+    index("news_items_source_idx").on(t.sourceId),
+  ],
+);
+
+export const newsSignalType = pgEnum("news_signal_type", [
+  "impression",
+  "open",
+  "read",
+  "watch",
+  "save",
+  "dismiss",
+  "less_like_this",
+  "crystallized",
+]);
+
+export const newsSignals = pgTable(
+  "news_signals",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    itemId: uuid("item_id")
+      .notNull()
+      .references(() => newsItems.id, { onDelete: "cascade" }),
+    type: newsSignalType("type").notNull(),
+    value: doublePrecision("value"),
+    at: timestamp("at", { withTimezone: true }).notNull(),
+    createdAt: timestamps.createdAt,
+  },
+  (t) => [index("news_signals_item_idx").on(t.itemId), index("news_signals_at_idx").on(t.at)],
+);
+
+/** Saved items (read later). */
+export const newsSaved = pgTable("news_saved", {
+  itemId: uuid("item_id")
+    .primaryKey()
+    .references(() => newsItems.id, { onDelete: "cascade" }),
+  savedAt: timestamp("saved_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Ranking model state + user preferences, single row (id = 1). Owned by ranking. */
+export const newsModel = pgTable("news_model", {
+  id: integer("id").primaryKey().default(1),
+  prefs: jsonb("prefs").notNull().default(sql`'{}'::jsonb`),
+  state: jsonb("state").notNull().default(sql`'{}'::jsonb`),
+  updatedAt: timestamps.updatedAt,
+});

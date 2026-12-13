@@ -1,5 +1,19 @@
 import type { SyncRequest, SyncResponse } from "./sync-protocol.js";
+import type {
+  BubbleReport,
+  FeedResponse,
+  NewsCatalogEntry,
+  NewsItem,
+  NewsItemFull,
+  NewsItemKind,
+  NewsPreferences,
+  NewsSignal,
+  NewsSource,
+  NewsSourceInput,
+  NewsSourcePatch,
+} from "./news-protocol.js";
 export * from "./sync-protocol.js";
+export * from "./news-protocol.js";
 export type ApiError = {
   kind: "http" | "network" | "aborted";
   status: number;
@@ -219,6 +233,32 @@ export function createClient(options: ClientOptions) {
         const r = await request(`/books/${id}/cover`);
         return r.ok ? ok(await r.value.blob()) : r;
       },
+    },
+    news: {
+      feed: (params: { kind?: NewsItemKind; limit?: number; cursor?: string } = {}) => {
+        const q = new URLSearchParams();
+        if (params.kind) q.set("kind", params.kind);
+        if (params.limit) q.set("limit", String(params.limit));
+        if (params.cursor) q.set("cursor", params.cursor);
+        return json<FeedResponse>(`/news/feed${q.size ? `?${q}` : ""}`);
+      },
+      item: (id: string) => json<NewsItemFull>(`/news/items/${id}`),
+      saved: () => json<{ items: NewsItem[] }>("/news/saved"),
+      signals: (signals: NewsSignal[]) => json<{ accepted: number }>("/news/signals", jsonBody("POST", { signals })),
+      sources: {
+        list: () => json<{ sources: NewsSource[] }>("/news/sources"),
+        catalog: () => json<{ entries: NewsCatalogEntry[] }>("/news/catalog"),
+        add: (input: NewsSourceInput) => json<{ source: NewsSource }>("/news/sources", jsonBody("POST", input)),
+        update: (id: string, patch: NewsSourcePatch) =>
+          json<{ source: NewsSource }>(`/news/sources/${id}`, jsonBody("PATCH", patch)),
+        remove: (id: string) => json<null>(`/news/sources/${id}`, { method: "DELETE" }),
+        refresh: (id: string) => json<{ source: NewsSource; newItems: number }>(`/news/sources/${id}/refresh`, { method: "POST" }),
+      },
+      preferences: {
+        get: () => json<NewsPreferences>("/news/preferences"),
+        put: (prefs: NewsPreferences) => json<NewsPreferences>("/news/preferences", jsonBody("PUT", prefs)),
+      },
+      bubble: (days = 28) => json<BubbleReport>(`/news/bubble?days=${days}`),
     },
     files: {
       exists: async (sha256: string): Promise<Result<{ exists: boolean; size: number | null }>> => {

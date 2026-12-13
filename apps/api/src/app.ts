@@ -10,6 +10,8 @@ import type { Env } from "./env.js";
 import { createFileService, createFilesRouter } from "./files.js";
 import { HttpError } from "./http.js";
 import type { FileStorage } from "./storage.js";
+import { createNewsSourcesRouter } from "./news/ingest/router.js";
+import { createNewsFeedRouter } from "./news/rank/router.js";
 
 export interface AppDeps {
   env: Pick<Env, "corsOrigin" | "maxFileBytes"> & Partial<Pick<Env, "publicUrl">>;
@@ -66,6 +68,8 @@ export function createApp({ env, db, storage, checkDb, auth: authOpts, oauth: oa
   protectedApp.route("/files", filesRouter);
   protectedApp.route("/books", booksRouter);
   protectedApp.route("/sync", createSyncRouter(db));
+  protectedApp.route("/news", createNewsSourcesRouter(db));
+  protectedApp.route("/news", createNewsFeedRouter(db));
   app.route("/", protectedApp);
 
   return app;
