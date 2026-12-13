@@ -234,12 +234,18 @@ importers:
 
   apps/app:
     dependencies:
+      '@capacitor-community/speech-recognition':
+        specifier: ^8.0.0
+        version: 8.0.0(@capacitor/core@8.7.1)
       '@capacitor/android':
         specifier: ^8.7.1
         version: 8.7.1(@capacitor/core@8.7.1)
       '@capacitor/app':
         specifier: ^8.1.2
         version: 8.1.2(@capacitor/core@8.7.1)
+      '@capacitor/browser':
+        specifier: ^8.0.5
+        version: 8.0.5(@capacitor/core@8.7.1)
       '@capacitor/core':
         specifier: ^8.7.1
         version: 8.7.1
@@ -1176,6 +1182,11 @@ packages:
     cpu: [x64]
     os: [win32]
 
+  '@capacitor-community/speech-recognition@8.0.0':
+    resolution: {integrity: sha512-SoFtRKZNu3rwZKvCQrZ3FDHckxiD6K966/d6bNf2pnm/y5h1krzSkSvnnzOW5Yx6yBI7hoS8RickmABc1MKp5Q==}
+    peerDependencies:
+      '@capacitor/core': '>=8.0.0'
+
   '@capacitor/android@8.7.1':
     resolution: {integrity: sha512-SAEjhi2IbjTKpGKi/D2NPJViJnqtPsdo23kTotOHH4kLbxlrt5tyDyaItmsvodhLbbWScrx6dvIRHsIl7rpvwA==}
     peerDependencies:
@@ -1183,6 +1194,11 @@ packages:
 
   '@capacitor/app@8.1.2':
     resolution: {integrity: sha512-uKBlsrXH0IdvUn69e/KKYbZ32A06pcrUdG8LWuZ/6y33YMXZXLEEdNSwl+jKS/SrsTWqnePs8EqSWaiQM3mUGA==}
+    peerDependencies:
+      '@capacitor/core': '>=8.0.0'
+
+  '@capacitor/browser@8.0.5':
+    resolution: {integrity: sha512-qqcEjUqs9kG1naF+tsD8rERuZ3wuIfXzvoIJEERHI4RNWwNSUqAHHduaKhkyb+t01VyVPa0ydx0mZ/eOskk2Ug==}
     peerDependencies:
       '@capacitor/core': '>=8.0.0'
 
@@ -6175,11 +6191,19 @@ snapshots:
   '@bruits/satteri-win32-x64-msvc@0.11.7':
     optional: true
 
+  '@capacitor-community/speech-recognition@8.0.0(@capacitor/core@8.7.1)':
+    dependencies:
+      '@capacitor/core': 8.7.1
+
   '@capacitor/android@8.7.1(@capacitor/core@8.7.1)':
     dependencies:
       '@capacitor/core': 8.7.1
 
   '@capacitor/app@8.1.2(@capacitor/core@8.7.1)':
+    dependencies:
+      '@capacitor/core': 8.7.1
+
+  '@capacitor/browser@8.0.5(@capacitor/core@8.7.1)':
     dependencies:
       '@capacitor/core': 8.7.1
 

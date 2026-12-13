@@ -19,6 +19,8 @@ import {
   eventToSync,
   positionFromSync,
   positionToSync,
+  reflectionFromSync,
+  reflectionToSync,
   settingFromSync,
   settingToSync,
 } from "./sync-mapping";
@@ -50,18 +52,20 @@ interface Pushed {
   settings: Map<string, string>;
   cards: Map<string, string>;
   events: string[];
+  reflections: Map<string, string>;
 }
 
 const posKey = (bookId: string, deviceId: string): string => JSON.stringify([bookId, deviceId]);
 
 async function collectDirty(db: GeodoDb, limit: number): Promise<{ changes: SyncChanges; pushed: Pushed; count: number; full: boolean }> {
-  const [books, positions, annotations, events, settings, cards] = await Promise.all([
+  const [books, positions, annotations, events, settings, cards, reflections] = await Promise.all([
     db.books.where("dirty").equals(1).limit(limit).toArray(),
     db.positions.where("dirty").equals(1).limit(limit).toArray(),
     db.annotations.where("dirty").equals(1).limit(limit).toArray(),
     db.events.where("dirty").equals(1).limit(limit).toArray(),
     db.settings.where("dirty").equals(1).limit(limit).toArray(),
     db.cards.where("dirty").equals(1).limit(limit).toArray(),
+    db.reflections.where("dirty").equals(1).limit(limit).toArray(),
   ]);
   const pushed: Pushed = {
     books: new Map(books.map((b) => [b.id, b.hlc])),
@@ -70,6 +74,7 @@ async function collectDirty(db: GeodoDb, limit: number): Promise<{ changes: Sync
     settings: new Map(settings.map((s) => [s.key, s.hlc])),
     cards: new Map(cards.map((c) => [c.id, c.hlc])),
     events: events.map((e) => e.id),
+    reflections: new Map(reflections.map((r) => [r.id, r.hlc])),
   };
   const changes: SyncChanges = {};
   if (books.length) changes.books = books.map(bookToSync);
@@ -78,8 +83,9 @@ async function collectDirty(db: GeodoDb, limit: number): Promise<{ changes: Sync
   if (events.length) changes.events = events.map(eventToSync);
   if (settings.length) changes.settings = settings.map(settingToSync);
   if (cards.length) changes.cards = cards.map(cardToSync);
-  const count = books.length + positions.length + annotations.length + events.length + settings.length + cards.length;
-  const full = [books, positions, annotations, events, settings, cards].some((rows) => rows.length >= limit);
+  if (reflections.length) changes.reflections = reflections.map(reflectionToSync);
+  const count = books.length + positions.length + annotations.length + events.length + settings.length + cards.length + reflections.length;
+  const full = [books, positions, annotations, events, settings, cards, reflections].some((rows) => rows.length >= limit);
   return { changes, pushed, count, full };
 }
 
@@ -92,6 +98,7 @@ async function clearDirty(db: GeodoDb, pushed: Pushed): Promise<void> {
   for (const [id, h] of pushed.annotations) await db.annotations.where("id").equals(id).and((r) => r.hlc === h).modify({ dirty: 0 });
   for (const [key, h] of pushed.settings) await db.settings.where("key").equals(key).and((r) => r.hlc === h).modify({ dirty: 0 });
   for (const [id, h] of pushed.cards) await db.cards.where("id").equals(id).and((r) => r.hlc === h).modify({ dirty: 0 });
+  for (const [id, h] of pushed.reflections) await db.reflections.where("id").equals(id).and((r) => r.hlc === h).modify({ dirty: 0 });
   if (pushed.events.length) await db.events.where("id").anyOf(pushed.events).modify({ dirty: 0 });
 }
 
@@ -125,6 +132,7 @@ async function applyRemote(db: GeodoDb, changes: SyncChanges, receive: (hlc: str
   n += await applyLww(changes.annotations, receive, (r) => db.annotations.get(r.id), (r) => db.annotations.put(annotationFromSync(r)));
   n += await applyLww(changes.settings, receive, (r) => db.settings.get(r.key), (r) => db.settings.put(settingFromSync(r)));
   n += await applyLww(changes.cards, receive, (r) => db.cards.get(r.id), (r) => db.cards.put(cardFromSync(r)));
+  n += await applyLww(changes.reflections, receive, (r) => db.reflections.get(r.id), (r, l) => db.reflections.put(reflectionFromSync(r, l)));
   for (const e of changes.events ?? []) {
     if (!(await db.events.get(e.id))) {
       await db.events.add(eventFromSync(e));
@@ -140,7 +148,7 @@ export async function getCursor(db: GeodoDb = defaultDb): Promise<string | null>
 
 /** Forgets the cursor and flags every record dirty so a new account receives the full local state. */
 export async function resetSyncState(db: GeodoDb = defaultDb): Promise<void> {
-  await db.transaction("rw", [db.meta, db.books, db.positions, db.annotations, db.events, db.settings, db.cards], async () => {
+  await db.transaction("rw", [db.meta, db.books, db.positions, db.annotations, db.events, db.settings, db.cards, db.reflections], async () => {
     await db.meta.delete(CURSOR_KEY);
     await db.books.toCollection().modify({ dirty: 1 });
     await db.positions.toCollection().modify({ dirty: 1 });
@@ -148,6 +156,7 @@ export async function resetSyncState(db: GeodoDb = defaultDb): Promise<void> {
     await db.events.toCollection().modify({ dirty: 1 });
     await db.settings.toCollection().modify({ dirty: 1 });
     await db.cards.toCollection().modify({ dirty: 1 });
+    await db.reflections.toCollection().modify({ dirty: 1 });
   });
 }
 
@@ -171,7 +180,7 @@ export async function syncCycle(deps: SyncDeps): Promise<Result<SyncSummary>> {
     summary.rounds++;
     summary.pushed += count;
     const { value } = res;
-    await db.transaction("rw", [db.meta, db.books, db.positions, db.annotations, db.events, db.settings, db.cards], async () => {
+    await db.transaction("rw", [db.meta, db.books, db.positions, db.annotations, db.events, db.settings, db.cards, db.reflections], async () => {
       await clearDirty(db, pushed);
       summary.pulled += await applyRemote(db, value.changes, receive);
       await db.meta.put({ key: CURSOR_KEY, value: value.cursor });
