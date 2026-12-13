@@ -34,7 +34,7 @@ jobs:
           distribution: temurin
           java-version: 21
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @geodo/app build
+      - run: pnpm --filter "@geodo/app..." build
       - name: Sync Capacitor
         working-directory: apps/app
         run: npx cap sync android
