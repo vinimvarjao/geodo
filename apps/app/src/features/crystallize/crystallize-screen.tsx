@@ -1,4 +1,4 @@
-import { computeState, localDay } from "@geodo/core";
+import { localDay } from "@geodo/core";
 import { resolveLocale, useTranslation } from "@geodo/i18n";
 import { Button, Card } from "@geodo/ui";
 import { MicrophoneIcon, StopIcon } from "@phosphor-icons/react";
@@ -6,6 +6,7 @@ import { useRef, useState } from "react";
 import { Bolota } from "../../components/bolota";
 import { db } from "../../data/db";
 import { appendEvent, loadGeodoEvents } from "../../data/events";
+import { loadGeodoState } from "../../data/geodo-state";
 import { useLive } from "../../data/live";
 import { countWords, createReflection, type ReflectionPrompt } from "../../data/reflections";
 import { ReflectionLists } from "./pending-list";
@@ -29,8 +30,7 @@ async function loadSources() {
 }
 
 function xpTotal(now: number): Promise<number> {
-  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
-  return loadGeodoEvents().then((events) => computeState(events, now, { timezone: tz }).totalXp);
+  return loadGeodoState(now).then((s) => s.state.totalXp);
 }
 
 export function CrystallizeScreen() {

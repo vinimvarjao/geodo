@@ -5,6 +5,7 @@ const config: CapacitorConfig = {
   appName: "Geodo",
   webDir: "dist",
   plugins: {
+    LocalNotifications: { smallIcon: "ic_stat_geodo", iconColor: "#0FA3A3" },
     SystemBars: { insetsHandling: "css", initialViewportFitValueHint: "cover" },
   },
 };

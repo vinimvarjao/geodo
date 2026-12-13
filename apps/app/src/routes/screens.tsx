@@ -3,6 +3,7 @@ import { Card } from "@geodo/ui";
 import { Bolota, type BolotaState } from "../components/bolota";
 import { LanguageSwitcher } from "../components/language-switcher";
 export { CrystallizeScreen } from "../features/crystallize/crystallize-screen";
+import { HabitSettings } from "../features/habits/habit-settings";
 import { SyncSection } from "../features/sync/sync-section";
 import { ThemeSwitcher } from "../components/theme-switcher";
 
@@ -28,6 +29,7 @@ export function ProfileScreen() {
       <Card>
         <SyncSection />
       </Card>
+      <HabitSettings />
       <Card className="flex flex-col gap-5">
         <ThemeSwitcher />
         <LanguageSwitcher />
