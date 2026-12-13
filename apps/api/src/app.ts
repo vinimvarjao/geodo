@@ -3,6 +3,8 @@ import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { createAuth, type AppEnv, type AuthOptions } from "./auth.js";
 import { createBooksRouter } from "./books.js";
+import { createMcpRouter } from "./mcp.js";
+import { createOAuth, type OAuthOptions } from "./oauth.js";
 import { createSyncRouter } from "./sync.js";
 import type { Env } from "./env.js";
 import { createFileService, createFilesRouter } from "./files.js";
@@ -10,20 +12,15 @@ import { HttpError } from "./http.js";
 import type { FileStorage } from "./storage.js";
 
 export interface AppDeps {
-  env: Pick<Env, "corsOrigin" | "maxFileBytes">;
+  env: Pick<Env, "corsOrigin" | "maxFileBytes"> & Partial<Pick<Env, "publicUrl">>;
   db: Database;
   storage: FileStorage;
   checkDb: () => Promise<void>;
   auth?: AuthOptions;
+  oauth?: Partial<OAuthOptions>;
 }
 
-const notImplemented = (name: string) => {
-  const router = new Hono<AppEnv>();
-  router.all("*", (c) => c.json({ error: "not_implemented", route: name }, 501));
-  return router;
-};
-
-export function createApp({ env, db, storage, checkDb, auth: authOpts }: AppDeps) {
+export function createApp({ env, db, storage, checkDb, auth: authOpts, oauth: oauthOpts }: AppDeps) {
   const app = new Hono<AppEnv>();
   const origins = env.corsOrigin.split(",").map((s) => s.trim()).filter(Boolean);
 
@@ -56,6 +53,10 @@ export function createApp({ env, db, storage, checkDb, auth: authOpts }: AppDeps
   const { router: authRouter, requireAuth } = createAuth(db, authOpts);
   app.route("/auth", authRouter);
 
+  const oauth = createOAuth(db, { publicUrl: env.publicUrl ?? "http://localhost:3000", ...oauthOpts });
+  app.route("/", oauth.router);
+  app.route("/mcp", createMcpRouter({ db, verifyAccessToken: oauth.verifyAccessToken, resourceMetadataUrl: oauth.resourceMetadataUrl }));
+
   const files = createFileService(storage, env.maxFileBytes);
   const filesRouter = createFilesRouter(storage, files, env.maxFileBytes);
   const booksRouter = createBooksRouter(db, storage, files);
@@ -65,7 +66,6 @@ export function createApp({ env, db, storage, checkDb, auth: authOpts }: AppDeps
   protectedApp.route("/files", filesRouter);
   protectedApp.route("/books", booksRouter);
   protectedApp.route("/sync", createSyncRouter(db));
-  protectedApp.route("/mcp", notImplemented("mcp"));
   app.route("/", protectedApp);
 
   return app;

@@ -1,23 +1,29 @@
 import {
   annotations,
   books,
+  cards,
   devices,
   events,
   readingPositions,
+  reflections,
   settings,
   type Annotation,
   type Book,
+  type Card,
   type Database,
   type GeodoEvent,
   type ReadingPosition,
+  type Reflection,
   type Setting,
 } from "@geodo/db";
 import type {
   SyncAnnotation,
   SyncBook,
+  SyncCard,
   SyncChanges,
   SyncEvent,
   SyncPosition,
+  SyncReflection,
   SyncResponse,
   SyncSetting,
 } from "@geodo/client";
@@ -86,6 +92,35 @@ const eventSchema = z.object({
 
 const settingSchema = z.object({ key: z.string().min(1).max(200), value: z.json(), hlc });
 
+const reflectionSchema = z.object({
+  id: uuid,
+  sourceType: z.enum(["book", "article", "video", "other"]),
+  sourceId: uuid.nullable(),
+  sourceTitle: z.string().max(1000),
+  prompt: z.enum(["recall", "feynman", "free"]),
+  text: z.string().max(200_000),
+  inputMode: z.enum(["text", "voice"]),
+  audioSeconds: z.number().int().min(0).max(86_400 * 10).nullable(),
+  createdAt: iso,
+  status: z.enum(["pending", "crystallized"]),
+  crystal: z.json().nullable(),
+  crystallizedAt: iso.nullable(),
+  hlc,
+  deletedAt: iso.nullable(),
+});
+
+const cardSchema = z.object({
+  id: uuid,
+  reflectionId: uuid.nullable(),
+  front: z.string().max(10_000),
+  back: z.string().max(10_000),
+  fsrs: z.record(z.string(), z.json()),
+  due: iso,
+  createdAt: iso,
+  hlc,
+  deletedAt: iso.nullable(),
+});
+
 const list = <T extends z.ZodType>(item: T) => z.array(item).max(MAX_RECORDS).optional();
 
 const requestSchema = z.object({
@@ -99,6 +134,8 @@ const requestSchema = z.object({
       annotations: list(annotationSchema),
       events: list(eventSchema),
       settings: list(settingSchema),
+      reflections: list(reflectionSchema),
+      cards: list(cardSchema),
     })
     .default({}),
   limit: z.number().int().min(1).optional(),
@@ -142,6 +179,35 @@ const annotationOut = (a: Annotation): SyncAnnotation => ({
   deletedAt: a.deletedAt?.toISOString() ?? null,
 });
 
+export const reflectionOut = (r: Reflection): SyncReflection => ({
+  id: r.id,
+  sourceType: r.sourceType as SyncReflection["sourceType"],
+  sourceId: r.sourceId,
+  sourceTitle: r.sourceTitle,
+  prompt: r.prompt as SyncReflection["prompt"],
+  text: r.text,
+  inputMode: r.inputMode as SyncReflection["inputMode"],
+  audioSeconds: r.audioSeconds,
+  createdAt: r.createdAt.toISOString(),
+  status: r.status as SyncReflection["status"],
+  crystal: r.crystal ?? null,
+  crystallizedAt: r.crystallizedAt?.toISOString() ?? null,
+  hlc: r.hlc,
+  deletedAt: r.deletedAt?.toISOString() ?? null,
+});
+
+export const cardOut = (k: Card): SyncCard => ({
+  id: k.id,
+  reflectionId: k.reflectionId,
+  front: k.front,
+  back: k.back,
+  fsrs: k.fsrs,
+  due: k.due.toISOString(),
+  createdAt: k.createdAt.toISOString(),
+  hlc: k.hlc,
+  deletedAt: k.deletedAt?.toISOString() ?? null,
+});
+
 const eventOut = (e: GeodoEvent): SyncEvent => ({
   id: e.id,
   type: e.type,
@@ -158,17 +224,18 @@ const nextSeq = sql`nextval('sync_seq')`;
 const date = (s: string) => new Date(s);
 
 type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
-type Entity = "book" | "position" | "annotation" | "event" | "setting";
 type Row =
   | { seq: number; entity: "book"; value: SyncBook }
   | { seq: number; entity: "position"; value: SyncPosition }
   | { seq: number; entity: "annotation"; value: SyncAnnotation }
   | { seq: number; entity: "event"; value: SyncEvent }
-  | { seq: number; entity: "setting"; value: SyncSetting };
+  | { seq: number; entity: "setting"; value: SyncSetting }
+  | { seq: number; entity: "reflection"; value: SyncReflection }
+  | { seq: number; entity: "card"; value: SyncCard };
 
 async function applyChanges(tx: Tx, userId: string, deviceId: string, changes: z.infer<typeof requestSchema>["changes"]) {
   let accepted = 0;
-  const superseded: Required<SyncChanges> = { books: [], positions: [], annotations: [], events: [], settings: [] };
+  const superseded: Required<SyncChanges> = { books: [], positions: [], annotations: [], events: [], settings: [], reflections: [], cards: [] };
 
   const incomingBooks = changes.books ?? [];
   const incomingPositions = changes.positions ?? [];
@@ -289,6 +356,65 @@ async function applyChanges(tx: Tx, userId: string, deviceId: string, changes: z
     }
   }
 
+  for (const r of changes.reflections ?? []) {
+    const values = {
+      sourceType: r.sourceType,
+      sourceId: r.sourceId,
+      sourceTitle: r.sourceTitle,
+      prompt: r.prompt,
+      text: r.text,
+      inputMode: r.inputMode,
+      audioSeconds: r.audioSeconds,
+      createdAt: date(r.createdAt),
+      status: r.status,
+      crystal: r.crystal,
+      crystallizedAt: r.crystallizedAt ? date(r.crystallizedAt) : null,
+      hlc: r.hlc,
+      deletedAt: r.deletedAt ? date(r.deletedAt) : null,
+    };
+    const won = await tx
+      .insert(reflections)
+      .values({ id: r.id, ...values })
+      .onConflictDoUpdate({
+        target: reflections.id,
+        set: { ...values, updatedAt: sql`now()`, seq: nextSeq },
+        setWhere: wins(reflections.hlc, r.hlc),
+      })
+      .returning({ id: reflections.id });
+    if (won.length) accepted++;
+    else {
+      const [stored] = await tx.select().from(reflections).where(eq(reflections.id, r.id));
+      if (stored && stored.hlc > r.hlc) superseded.reflections.push(reflectionOut(stored));
+    }
+  }
+
+  for (const k of changes.cards ?? []) {
+    const values = {
+      reflectionId: k.reflectionId,
+      front: k.front,
+      back: k.back,
+      fsrs: k.fsrs,
+      due: date(k.due),
+      createdAt: date(k.createdAt),
+      hlc: k.hlc,
+      deletedAt: k.deletedAt ? date(k.deletedAt) : null,
+    };
+    const won = await tx
+      .insert(cards)
+      .values({ id: k.id, ...values })
+      .onConflictDoUpdate({
+        target: cards.id,
+        set: { ...values, updatedAt: sql`now()`, seq: nextSeq },
+        setWhere: wins(cards.hlc, k.hlc),
+      })
+      .returning({ id: cards.id });
+    if (won.length) accepted++;
+    else {
+      const [stored] = await tx.select().from(cards).where(eq(cards.id, k.id));
+      if (stored && stored.hlc > k.hlc) superseded.cards.push(cardOut(stored));
+    }
+  }
+
   const incomingEvents = changes.events ?? [];
   if (incomingEvents.length) {
     const ids = [...new Set(incomingEvents.map((e) => e.deviceId))];
@@ -317,12 +443,14 @@ async function applyChanges(tx: Tx, userId: string, deviceId: string, changes: z
 
 async function pull(tx: Tx, userId: string, cursor: number, limit: number) {
   const take = limit + 1;
-  const [bs, ps, as, es, ss] = await Promise.all([
+  const [bs, ps, as, es, ss, rs, cs] = await Promise.all([
     tx.select().from(books).where(gt(books.seq, cursor)).orderBy(asc(books.seq)).limit(take),
     tx.select().from(readingPositions).where(gt(readingPositions.seq, cursor)).orderBy(asc(readingPositions.seq)).limit(take),
     tx.select().from(annotations).where(gt(annotations.seq, cursor)).orderBy(asc(annotations.seq)).limit(take),
     tx.select().from(events).where(gt(events.seq, cursor)).orderBy(asc(events.seq)).limit(take),
     tx.select().from(settings).where(and(eq(settings.userId, userId), gt(settings.seq, cursor))).orderBy(asc(settings.seq)).limit(take),
+    tx.select().from(reflections).where(gt(reflections.seq, cursor)).orderBy(asc(reflections.seq)).limit(take),
+    tx.select().from(cards).where(gt(cards.seq, cursor)).orderBy(asc(cards.seq)).limit(take),
   ]);
   const rows: Row[] = [
     ...bs.map((r): Row => ({ seq: r.seq, entity: "book", value: bookOut(r) })),
@@ -330,6 +458,8 @@ async function pull(tx: Tx, userId: string, cursor: number, limit: number) {
     ...as.map((r): Row => ({ seq: r.seq, entity: "annotation", value: annotationOut(r) })),
     ...es.map((r): Row => ({ seq: r.seq, entity: "event", value: eventOut(r) })),
     ...ss.map((r): Row => ({ seq: r.seq, entity: "setting", value: settingOut(r) })),
+    ...rs.map((r): Row => ({ seq: r.seq, entity: "reflection", value: reflectionOut(r) })),
+    ...cs.map((r): Row => ({ seq: r.seq, entity: "card", value: cardOut(r) })),
   ].sort((a, b) => a.seq - b.seq);
   return { page: rows.slice(0, limit), hasMore: rows.length > limit };
 }
@@ -341,6 +471,8 @@ async function currentMax(tx: Tx, userId: string): Promise<number> {
       coalesce((select max(seq) from reading_positions), 0),
       coalesce((select max(seq) from annotations), 0),
       coalesce((select max(seq) from events), 0),
+      coalesce((select max(seq) from reflections), 0),
+      coalesce((select max(seq) from cards), 0),
       coalesce((select max(seq) from settings where user_id = ${userId}), 0)
     )::text as max`);
   return Number((result.rows[0] as { max: string }).max);
@@ -372,13 +504,15 @@ export function createSyncRouter(db: Database) {
       const requestCursor = req.cursor === null ? 0 : Number(req.cursor);
       const { page, hasMore } = await pull(tx, auth.userId, requestCursor, limit);
 
-      const changes: Required<SyncChanges> = { books: [], positions: [], annotations: [], events: [], settings: [] };
+      const changes: Required<SyncChanges> = { books: [], positions: [], annotations: [], events: [], settings: [], reflections: [], cards: [] };
       for (const r of page) {
         if (r.entity === "book") changes.books.push(r.value);
         else if (r.entity === "position") changes.positions.push(r.value);
         else if (r.entity === "annotation") changes.annotations.push(r.value);
         else if (r.entity === "event") changes.events.push(r.value);
-        else changes.settings.push(r.value);
+        else if (r.entity === "setting") changes.settings.push(r.value);
+        else if (r.entity === "reflection") changes.reflections.push(r.value);
+        else changes.cards.push(r.value);
       }
       const merge = <T>(into: T[], extra: T[], key: (v: T) => string) => {
         const seen = new Set(into.map(key));
@@ -388,6 +522,8 @@ export function createSyncRouter(db: Database) {
       merge(changes.positions, superseded.positions, (v) => `${v.bookId}:${v.deviceId}`);
       merge(changes.annotations, superseded.annotations, (v) => v.id);
       merge(changes.settings, superseded.settings, (v) => v.key);
+      merge(changes.reflections, superseded.reflections, (v) => v.id);
+      merge(changes.cards, superseded.cards, (v) => v.id);
 
       const last = page.at(-1);
       const cursor = last ? last.seq : req.cursor === null ? await currentMax(tx, auth.userId) : requestCursor;

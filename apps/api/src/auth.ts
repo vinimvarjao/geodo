@@ -15,7 +15,7 @@ export interface AuthContext {
 export type AppEnv = { Variables: { auth: AuthContext } };
 
 const ARGON2ID = 2;
-const HASH_OPTS = { algorithm: ARGON2ID, memoryCost: 19456, timeCost: 2, parallelism: 1 } as const;
+export const HASH_OPTS = { algorithm: ARGON2ID, memoryCost: 19456, timeCost: 2, parallelism: 1 } as const;
 const MIN_PASSWORD = 10;
 const TOUCH_INTERVAL_MS = 60_000;
 
@@ -46,7 +46,7 @@ export class RateLimiter {
 const newToken = () => randomBytes(32).toString("base64url");
 const tokenHash = (token: string) => sha256Hex(token);
 
-function clientKey(c: Parameters<MiddlewareHandler>[0]): string {
+export function clientKey(c: Parameters<MiddlewareHandler>[0]): string {
   const fwd = c.req.header("x-forwarded-for");
   if (fwd) {
     const last = fwd.split(",").at(-1)?.trim();
