@@ -1,3 +1,4 @@
+/// <reference path="./vendor.d.ts" />
 import type { BookFormat, BookMeta } from "./types";
 
 const COVER_WIDTH = 400;

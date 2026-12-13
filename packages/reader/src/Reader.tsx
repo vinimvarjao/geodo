@@ -1,3 +1,4 @@
+/// <reference path="./vendor.d.ts" />
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import type { FoliateLocation, View } from "../vendor/foliate-js/view.js";
 import { asBookFile } from "./metadata";
