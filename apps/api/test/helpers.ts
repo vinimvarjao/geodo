@@ -1,4 +1,5 @@
 import { PGlite } from "@electric-sql/pglite";
+import { vector } from "@electric-sql/pglite-pgvector";
 import { migrationsFolder, type Database } from "@geodo/db";
 import { createHash } from "node:crypto";
 import { cp, mkdtemp, readFile, readdir, writeFile } from "node:fs/promises";
@@ -13,18 +14,14 @@ import { LocalFileStorage } from "../src/storage.js";
 export const sha = (data: string | Uint8Array) => createHash("sha256").update(data).digest("hex");
 
 async function portableMigrations(): Promise<string> {
+  // PGlite loads pgvector as an extension (see createTestApp), so migrations run unchanged.
   const target = await mkdtemp(join(tmpdir(), "geodo-migrations-"));
   await cp(migrationsFolder, target, { recursive: true });
-  for (const f of await readdir(target)) {
-    if (!f.endsWith(".sql")) continue;
-    const text = await readFile(join(target, f), "utf8");
-    await writeFile(join(target, f), text.replace(/CREATE EXTENSION IF NOT EXISTS vector;\s*--> statement-breakpoint/g, ""));
-  }
   return target;
 }
 
 export async function createTestApp(opts: { maxFileBytes?: number; loginLimit?: number; checkDb?: () => Promise<void> } = {}) {
-  const client = new PGlite();
+  const client = new PGlite({ extensions: { vector } });
   const db = drizzle(client);
   await migrate(db, { migrationsFolder: await portableMigrations() });
   const dir = await mkdtemp(join(tmpdir(), "geodo-test-"));
