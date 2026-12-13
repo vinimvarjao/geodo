@@ -4,7 +4,7 @@ import { getDeviceId } from "./device";
 
 export async function appendEvent(event: GeodoEvent): Promise<void> {
   const { type, at, ...payload } = event;
-  await db.events.add({ id: crypto.randomUUID(), type, payload, at, deviceId: getDeviceId() });
+  await db.events.add({ id: crypto.randomUUID(), type, payload, at, deviceId: getDeviceId(), dirty: 1 });
 }
 
 export async function loadGeodoEvents(): Promise<GeodoEvent[]> {

@@ -13,7 +13,10 @@
   },
   "dependencies": {
     "@capacitor/android": "^8.7.1",
+    "@capacitor/app": "^8.1.2",
     "@capacitor/core": "^8.7.1",
+    "@capacitor/preferences": "^8.0.1",
+    "@geodo/client": "workspace:*",
     "@geodo/core": "workspace:*",
     "@geodo/i18n": "workspace:*",
     "@geodo/reader": "workspace:*",

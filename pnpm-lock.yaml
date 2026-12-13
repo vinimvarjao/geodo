@@ -231,9 +231,18 @@ importers:
       '@capacitor/android':
         specifier: ^8.7.1
         version: 8.7.1(@capacitor/core@8.7.1)
+      '@capacitor/app':
+        specifier: ^8.1.2
+        version: 8.1.2(@capacitor/core@8.7.1)
       '@capacitor/core':
         specifier: ^8.7.1
         version: 8.7.1
+      '@capacitor/preferences':
+        specifier: ^8.0.1
+        version: 8.0.1(@capacitor/core@8.7.1)
+      '@geodo/client':
+        specifier: workspace:*
+        version: link:../../packages/client
       '@geodo/core':
         specifier: workspace:*
         version: link:../../packages/core
@@ -312,7 +321,7 @@ importers:
         version: 5.3.1
       astro:
         specifier: ^7.5.1
-        version: 7.5.1(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)
+        version: 7.5.1(@capacitor/preferences@8.0.1(@capacitor/core@8.7.1))(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)
     devDependencies:
       '@astrojs/check':
         specifier: ^0.9.12
@@ -1160,6 +1169,11 @@ packages:
     peerDependencies:
       '@capacitor/core': ^8.7.0
 
+  '@capacitor/app@8.1.2':
+    resolution: {integrity: sha512-uKBlsrXH0IdvUn69e/KKYbZ32A06pcrUdG8LWuZ/6y33YMXZXLEEdNSwl+jKS/SrsTWqnePs8EqSWaiQM3mUGA==}
+    peerDependencies:
+      '@capacitor/core': '>=8.0.0'
+
   '@capacitor/cli@8.7.1':
     resolution: {integrity: sha512-IhwtNxlLSV4b0fvIxjyslDzTBVuhJ6ocZ65x1ROURNW7l7emQeZlEkcrr/6d+xG4iwej4ddget7m9PJOdFIISA==}
     engines: {node: '>=22.0.0'}
@@ -1167,6 +1181,11 @@ packages:
 
   '@capacitor/core@8.7.1':
     resolution: {integrity: sha512-ysrJo4CG4ympkKotvSWLR1y/mDdJArUcIApVQcULGHWAc06fWwXK66kSFght9q/6Nmcdfr8yTzVn/tu2U9iMZQ==}
+
+  '@capacitor/preferences@8.0.1':
+    resolution: {integrity: sha512-T6no3ebi79XJCk91U3Jp/liJUwgBdvHR+s6vhvPkPxSuch7z3zx5Rv1bdWM6sWruNx+pViuEGqZvbfCdyBvcHQ==}
+    peerDependencies:
+      '@capacitor/core': '>=8.0.0'
 
   '@capsizecss/unpack@4.0.1':
     resolution: {integrity: sha512-CuNiSqg7+e1cO/GjffyMOm5Tt2jUF9CWHHnvQ/UkqvtkGfHdgwEC0wpmq7fkN3gxwpRnrAN0WzO3vREKmNolMQ==}
@@ -6143,6 +6162,10 @@ snapshots:
     dependencies:
       '@capacitor/core': 8.7.1
 
+  '@capacitor/app@8.1.2(@capacitor/core@8.7.1)':
+    dependencies:
+      '@capacitor/core': 8.7.1
+
   '@capacitor/cli@8.7.1':
     dependencies:
       '@ionic/cli-framework-output': 2.2.8
@@ -6169,6 +6192,10 @@ snapshots:
   '@capacitor/core@8.7.1':
     dependencies:
       tslib: 2.9.1
+
+  '@capacitor/preferences@8.0.1(@capacitor/core@8.7.1)':
+    dependencies:
+      '@capacitor/core': 8.7.1
 
   '@capsizecss/unpack@4.0.1':
     dependencies:
@@ -7456,7 +7483,7 @@ snapshots:
 
   astral-regex@2.0.0: {}
 
-  astro@7.5.1(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1):
+  astro@7.5.1(@capacitor/preferences@8.0.1(@capacitor/core@8.7.1))(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1):
     dependencies:
       '@astrojs/compiler-rs': 0.6.0
       '@astrojs/internal-helpers': 0.14.0
@@ -7504,7 +7531,7 @@ snapshots:
       tinyps: 0.5.2
       ultrahtml: 1.7.0
       unifont: 1.1.0
-      unstorage: 1.17.6
+      unstorage: 1.17.6(@capacitor/preferences@8.0.1(@capacitor/core@8.7.1))
       verkit: 0.5.0
       vite: 8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)
       vitefu: 1.1.4(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))
@@ -9512,7 +9539,7 @@ snapshots:
 
   universalify@2.0.1: {}
 
-  unstorage@1.17.6:
+  unstorage@1.17.6(@capacitor/preferences@8.0.1(@capacitor/core@8.7.1)):
     dependencies:
       anymatch: 3.1.3
       chokidar: 5.0.0
@@ -9522,6 +9549,8 @@ snapshots:
       node-fetch-native: 1.6.7
       ofetch: 1.5.1
       ufo: 1.6.4
+    optionalDependencies:
+      '@capacitor/preferences': 8.0.1(@capacitor/core@8.7.1)
 
   untildify@4.0.0: {}
 

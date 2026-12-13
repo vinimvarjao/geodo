@@ -1,6 +1,6 @@
 import { useTranslation } from "@geodo/i18n";
 import { Button } from "@geodo/ui";
-import { Plus, Trash } from "@phosphor-icons/react";
+import { Cloud, Plus, Trash } from "@phosphor-icons/react";
 import { useRef, useState, type DragEvent } from "react";
 import { Link } from "react-router";
 import { Bolota } from "../../components/bolota";
@@ -9,14 +9,16 @@ import { ACCEPT_ATTR, bookProgressMap, importBook, softDeleteBook } from "../../
 import { db } from "../../data/db";
 import { useLive } from "../../data/live";
 import type { Book } from "../../data/types";
+import { SyncHeaderIcon } from "../sync/sync-header-icon";
 import { BookCover } from "./book-cover";
 
 async function loadLibrary() {
-  const [books, progress] = await Promise.all([db.books.toArray(), bookProgressMap()]);
+  const [books, progress, stored] = await Promise.all([db.books.toArray(), bookProgressMap(), db.files.toCollection().primaryKeys()]);
+  const local = new Set<string>(stored);
   const visible = books
     .filter((b) => !b.deletedAt)
     .sort((a, b) => (b.lastOpenedAt ?? b.addedAt) - (a.lastOpenedAt ?? a.addedAt));
-  return { books: visible, progress };
+  return { books: visible, progress, local };
 }
 
 export function LibraryScreen() {
@@ -75,10 +77,13 @@ export function LibraryScreen() {
     >
       <div className="flex items-center justify-between gap-3">
         <h1 className="text-3xl font-bold">{t("library.title")}</h1>
-        <Button onClick={() => inputRef.current?.click()} disabled={busy}>
-          <Plus size={20} weight="bold" aria-hidden="true" />
-          {busy ? t("lib.importing") : t("lib.import")}
-        </Button>
+        <div className="flex items-center gap-2">
+          <SyncHeaderIcon />
+          <Button onClick={() => inputRef.current?.click()} disabled={busy}>
+            <Plus size={20} weight="bold" aria-hidden="true" />
+            {busy ? t("lib.importing") : t("lib.import")}
+          </Button>
+        </div>
         <input
           ref={inputRef}
           type="file"
@@ -126,6 +131,12 @@ export function LibraryScreen() {
                   <div className="aspect-[2/3] overflow-hidden rounded-xl border border-line bg-sunken shadow-sm">
                     <BookCover book={book} />
                   </div>
+                  {!data?.local.has(book.sha256) && (
+                    <span className="inline-flex w-fit items-center gap-1 rounded-full bg-action-soft px-2 py-0.5 text-xs font-semibold text-on-action-soft">
+                      <Cloud size={14} aria-hidden="true" />
+                      {t("sync.cloudBadge")}
+                    </span>
+                  )}
                   <span className="line-clamp-2 text-sm font-semibold">{book.title}</span>
                 </Link>
                 <div

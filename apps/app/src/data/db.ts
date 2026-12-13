@@ -1,5 +1,6 @@
 import Dexie, { type EntityTable, type Table } from "dexie";
-import type { Annotation, Book, EventRow, FileRow, Position } from "./types";
+import { rekeyBooks } from "./book-id";
+import type { Annotation, Book, EventRow, FileRow, MetaRow, Position, SettingRow } from "./types";
 
 export class GeodoDb extends Dexie {
   books!: EntityTable<Book, "id">;
@@ -7,6 +8,8 @@ export class GeodoDb extends Dexie {
   positions!: Table<Position, [string, string]>;
   annotations!: EntityTable<Annotation, "id">;
   events!: EntityTable<EventRow, "id">;
+  settings!: EntityTable<SettingRow, "key">;
+  meta!: EntityTable<MetaRow, "key">;
 
   constructor(name = "geodo") {
     super(name);
@@ -16,6 +19,23 @@ export class GeodoDb extends Dexie {
       positions: "[bookId+deviceId], bookId",
       annotations: "id, bookId, updatedAt, deletedAt",
       events: "id, type, at",
+    });
+    this.version(2)
+      .stores({
+        books: "id, sha256, lastOpenedAt, updatedAt, deletedAt, dirty",
+        positions: "[bookId+deviceId], bookId, dirty",
+        annotations: "id, bookId, updatedAt, deletedAt, dirty",
+        events: "id, type, at, dirty",
+        settings: "key, dirty",
+        meta: "key",
+      })
+      .upgrade(async (tx) => {
+        for (const name of ["books", "positions", "annotations", "events"] as const) {
+          await tx.table(name).toCollection().modify({ dirty: 1 });
+        }
+      });
+    this.version(3).upgrade(async (tx) => {
+      await rekeyBooks({ books: tx.table("books"), positions: tx.table("positions"), annotations: tx.table("annotations"), events: tx.table("events") });
     });
   }
 }

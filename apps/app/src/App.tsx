@@ -2,12 +2,14 @@ import { BrowserRouter, Route, Routes } from "react-router";
 import { Layout } from "./components/layout";
 import { LibraryScreen } from "./features/library/library-screen";
 import { ReaderScreen } from "./features/reader/reader-screen";
+import { SyncBootstrap } from "./features/sync/sync-bootstrap";
 import { TodayScreen } from "./features/today/today-screen";
 import { CrystallizeScreen, ProfileScreen } from "./routes/screens";
 
 export function App() {
   return (
     <BrowserRouter>
+      <SyncBootstrap />
       <Routes>
         <Route path="read/:bookId" element={<ReaderScreen />} />
         <Route element={<Layout />}>

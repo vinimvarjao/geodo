@@ -19,6 +19,7 @@ export async function addAnnotation(
     hlc: hlc.now(),
     createdAt: nowMs,
     updatedAt: nowMs,
+    dirty: 1,
   };
   await db.annotations.add(annotation);
   return annotation;
@@ -29,7 +30,7 @@ export async function updateAnnotation(
   patch: { color?: HighlightColor; note?: string },
 ): Promise<void> {
   const note = patch.note === undefined ? undefined : patch.note.trim() || undefined;
-  const changes: Partial<Annotation> = { updatedAt: Date.now(), hlc: hlc.now() };
+  const changes: Partial<Annotation> = { updatedAt: Date.now(), hlc: hlc.now(), dirty: 1 };
   if (patch.color) changes.color = patch.color;
   if (patch.note !== undefined) {
     changes.note = note;
@@ -40,7 +41,7 @@ export async function updateAnnotation(
 
 export async function deleteAnnotation(id: string): Promise<void> {
   const nowMs = Date.now();
-  await db.annotations.update(id, { deletedAt: nowMs, updatedAt: nowMs, hlc: hlc.now() });
+  await db.annotations.update(id, { deletedAt: nowMs, updatedAt: nowMs, hlc: hlc.now(), dirty: 1 });
 }
 
 export async function listAnnotations(bookId: string): Promise<Annotation[]> {
