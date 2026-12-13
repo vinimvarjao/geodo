@@ -38,16 +38,16 @@ function BadgeItem({ badge, chip = false }: { badge: BadgeProgress; chip?: boole
       aria-label={`${name}${tier ? `, ${tier}` : ""}. ${hint} ${status}`}
       className={cn(
         "flex flex-col items-center gap-1 rounded-2xl border bg-surface p-2 text-center",
-        chip && "w-[4.5rem] shrink-0 snap-start",
+        chip && "w-24 shrink-0 snap-start",
         earned ? "border-accent" : "border-line text-muted",
       )}
     >
       <Crystal earned={earned} />
-      <span aria-hidden="true" className="line-clamp-2 min-h-8 text-xs leading-4 font-semibold">
+      <span aria-hidden="true" className="line-clamp-2 min-h-8 w-full text-xs leading-4 font-semibold [overflow-wrap:anywhere]">
         {name}
       </span>
       <span aria-hidden="true" className="text-xs leading-4">
-        {earned ? (tier ?? t("badges.earned")) : `${badge.progress}/${badge.target}`}
+        {earned ? (tier ?? t("badges.earned")) : tier ? `${tier} · ${badge.progress}/${badge.target}` : `${badge.progress}/${badge.target}`}
       </span>
     </li>
   );
@@ -77,7 +77,7 @@ export function BadgesRow(): ReactElement | null {
   return (
     <ul
       aria-label={t("badges.title")}
-      className="-mx-5 m-0 flex list-none snap-x gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none]"
+      className="-mx-5 my-0 flex list-none snap-x scroll-px-5 gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none]"
     >
       {badges.map((b) => (
         <BadgeItem key={`${b.id}-${b.tier ?? 0}`} badge={b} chip />
