@@ -1,0 +1,20 @@
+---
+import Bolota from "./Bolota.astro";
+import { ui } from "../lib/ui";
+import { path, type Locale } from "../lib/site";
+interface Props { locale: Locale; switchHref: string }
+const { locale, switchHref } = Astro.props;
+const u = ui[locale];
+const home = path(locale);
+---
+<header class="top">
+  <a class="brand" href={home} aria-label="Geodo"><Bolota size={34} id="hdr" /> Geodo</a>
+  <nav aria-label="Main">
+    <a href={`${home}#how`}>{u.nav.how}</a>
+    <a href={`${home}#features`}>{u.nav.features}</a>
+    <a href={`${home}#faq`}>{u.nav.faq}</a>
+    <a href={path(locale, "docs")}>{u.nav.docs}</a>
+    <a href="https://github.com/vinimvarjao/geodo">{u.nav.source}</a>
+    <a class="lang" href={switchHref} hreflang={locale === "en" ? "pt-BR" : "en"} lang={locale === "en" ? "pt-BR" : "en"}>{u.switchLabel}</a>
+  </nav>
+</header>

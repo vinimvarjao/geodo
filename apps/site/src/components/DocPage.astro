@@ -1,0 +1,37 @@
+---
+import Base from "../layouts/Base.astro";
+import { DOCS, PRIVACY, loadDoc, faqItems } from "../lib/docs";
+import { breadcrumbs, faqPage, howTo } from "../lib/seo";
+import { ui } from "../lib/ui";
+import { path, type Locale } from "../lib/site";
+interface Props { locale: Locale; slug: string }
+const { locale, slug } = Astro.props;
+const u = ui[locale];
+const isPrivacy = slug === "privacy";
+const meta = isPrivacy ? { slug, file: PRIVACY.file, title: PRIVACY.title, description: PRIVACY.description } : DOCS.find((d) => d.slug === slug)!;
+const { html } = await loadDoc(meta.file, locale);
+const rest = isPrivacy ? "privacy" : `docs/${slug}`;
+const crumbs = isPrivacy
+  ? [{ name: u.docs.home, rest: "" }, { name: meta.title[locale], rest }]
+  : [{ name: u.docs.home, rest: "" }, { name: u.docs.index, rest: "docs" }, { name: meta.title[locale], rest }];
+const jsonLd: object[] = [breadcrumbs(locale, crumbs)];
+if (slug === "faq") jsonLd.push(faqPage(locale, await faqItems(locale)));
+if (slug === "getting-started") jsonLd.push(howTo(locale));
+---
+<Base locale={locale} title={meta.title[locale]} description={meta.description[locale]} rest={rest} jsonLd={jsonLd} ogType="article">
+  <div class="doc-layout">
+    <aside aria-label={u.docs.onThisPage}>
+      <p class="aside-title"><a href={path(locale, "docs")}>{u.docs.index}</a></p>
+      <ul>
+        {DOCS.map((d) => <li><a href={path(locale, `docs/${d.slug}`)} aria-current={d.slug === slug ? "page" : undefined}>{d.title[locale]}</a></li>)}
+        <li><a href={path(locale, "privacy")} aria-current={isPrivacy ? "page" : undefined}>{PRIVACY.title[locale]}</a></li>
+      </ul>
+    </aside>
+    <article class="prose">
+      <nav class="crumbs" aria-label="Breadcrumb">
+        {crumbs.map((c, i) => (i < crumbs.length - 1 ? <span><a href={path(locale, c.rest)}>{c.name}</a> / </span> : <span aria-current="page">{c.name}</span>))}
+      </nav>
+      <Fragment set:html={html} />
+    </article>
+  </div>
+</Base>

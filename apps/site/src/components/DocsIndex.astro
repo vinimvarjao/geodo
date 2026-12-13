@@ -1,0 +1,21 @@
+---
+import Base from "../layouts/Base.astro";
+import { DOCS, PRIVACY } from "../lib/docs";
+import { breadcrumbs } from "../lib/seo";
+import { ui } from "../lib/ui";
+import { path, type Locale } from "../lib/site";
+interface Props { locale: Locale }
+const { locale } = Astro.props;
+const u = ui[locale];
+const desc = u.docs.indexLead;
+---
+<Base locale={locale} title={u.docs.index} description={desc} rest="docs" jsonLd={[breadcrumbs(locale, [{ name: u.docs.home, rest: "" }, { name: u.docs.index, rest: "docs" }])]}>
+  <section class="prose docs-index">
+    <h1>{u.docs.index}</h1>
+    <p class="muted">{desc}</p>
+    <ul class="cards">
+      {DOCS.map((d) => <li><h2><a href={path(locale, `docs/${d.slug}`)}>{d.title[locale]}</a></h2><p>{d.description[locale]}</p></li>)}
+      <li><h2><a href={path(locale, "privacy")}>{PRIVACY.title[locale]}</a></h2><p>{PRIVACY.description[locale]}</p></li>
+    </ul>
+  </section>
+</Base>

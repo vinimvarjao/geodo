@@ -1,0 +1,66 @@
+---
+import "@fontsource/atkinson-hyperlegible-next/latin-400.css";
+import "@fontsource/atkinson-hyperlegible-next/latin-700.css";
+import "@fontsource/literata/latin-700.css";
+import atkinson400 from "@fontsource/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-400-normal.woff2?url";
+import literata700 from "@fontsource/literata/files/literata-latin-700-normal.woff2?url";
+import "../styles/global.css";
+import Header from "../components/Header.astro";
+import Footer from "../components/Footer.astro";
+import { abs, htmlLang, ogLocale, path, LOCALES, type Locale } from "../lib/site";
+import { ui } from "../lib/ui";
+
+interface Props {
+  locale: Locale;
+  title: string;
+  description: string;
+  /** Page path without locale, e.g. "docs/faq" (empty for home). */
+  rest?: string;
+  jsonLd?: object[];
+  ogType?: string;
+}
+const { locale, title, description, rest = "", jsonLd = [], ogType = "website" } = Astro.props;
+const other: Locale = locale === "en" ? "pt-br" : "en";
+const canonical = abs(path(locale, rest));
+const ogImage = abs(`/og-${locale}.png`);
+const fullTitle = rest === "" ? title : `${title} | Geodo`;
+---
+<!doctype html>
+<html lang={htmlLang[locale]}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#0FA3A3" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href={atkinson400} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={literata700} as="font" type="font/woff2" crossorigin />
+    <link rel="canonical" href={canonical} />
+    {LOCALES.map((l) => <link rel="alternate" hreflang={htmlLang[l]} href={abs(path(l, rest))} />)}
+    <link rel="alternate" hreflang="x-default" href={abs(path("en", rest))} />
+    <link rel="alternate" type="text/plain" href={abs("/llms.txt")} title="llms.txt" />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:site_name" content="Geodo" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:locale" content={ogLocale[locale]} />
+    <meta property="og:locale:alternate" content={ogLocale[other]} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Geodo: plain rock outside, crystal inside" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={fullTitle} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+    {jsonLd.map((d) => <script type="application/ld+json" set:html={JSON.stringify(d)} />)}
+  </head>
+  <body>
+    <a class="skip" href="#main">{ui[locale].skip}</a>
+    <Header locale={locale} switchHref={path(other, rest)} />
+    <main id="main"><slot /></main>
+    <Footer locale={locale} />
+  </body>
+</html>
