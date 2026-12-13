@@ -1,6 +1,6 @@
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
-import { cpSync, existsSync, statSync, createReadStream } from "node:fs";
+import { cpSync, existsSync, readFileSync, statSync, createReadStream } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join, resolve } from "node:path";
 import { defineConfig, type Plugin } from "vite";
@@ -32,7 +32,10 @@ function pdfjsAssets(): Plugin {
   };
 }
 
+const pkg = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")) as { version: string };
+
 export default defineConfig({
+  define: { __APP_VERSION__: JSON.stringify(pkg.version) },
   plugins: [
     react(),
     pdfjsAssets(),

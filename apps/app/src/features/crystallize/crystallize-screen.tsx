@@ -115,12 +115,12 @@ export function CrystallizeScreen() {
       <h1 className="text-3xl font-bold">{t("crystallize.title")}</h1>
 
       {gainedXp !== null ? (
-        <Card className="relative flex flex-col items-center gap-3 overflow-hidden text-center" role="status">
+        <Card className="relative flex flex-col items-center gap-3 overflow-hidden pt-12 text-center" role="status">
           <div className="motion-safe:animate-bounce">
             <Bolota state="shining" />
           </div>
-          <span aria-hidden="true" className="absolute left-8 top-6 size-3 rounded-full bg-accent motion-safe:animate-ping" />
-          <span aria-hidden="true" className="absolute right-10 top-10 size-2 rounded-full bg-accent motion-safe:animate-ping" />
+          <span aria-hidden="true" className="absolute left-8 top-12 size-3 rounded-full bg-accent motion-safe:animate-ping" />
+          <span aria-hidden="true" className="absolute right-10 top-16 size-2 rounded-full bg-accent motion-safe:animate-ping" />
           <span aria-hidden="true" className="absolute bottom-16 right-8 size-3 rounded-full bg-accent motion-safe:animate-ping" />
           <h2 className="m-0 text-2xl font-bold">{t("crystallize.celebrate.title")}</h2>
           <p className="m-0 text-3xl font-bold text-accent-text">{t("crystallize.celebrate.xp", { xp: gainedXp })}</p>
