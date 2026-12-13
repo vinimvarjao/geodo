@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { and, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
-import { newsItems, newsSignals, type Database } from "@geodo/db";
+import { newsItems, newsSaved, newsSignals, type Database } from "@geodo/db";
 import { NEWS_TOPICS } from "@geodo/client";
 import type { AppEnv } from "../../auth.js";
 import { HttpError } from "../../http.js";
@@ -59,6 +59,13 @@ export function createNewsFeedRouter(db: Database, opts: { seed?: () => number }
     if (valid.length === 0) throw new HttpError(404, "item_not_found");
 
     await db.insert(newsSignals).values(valid.map((s) => ({ itemId: s.itemId, type: s.type, value: s.value ?? null, at: new Date(s.at) })));
+
+    // A `save` signal also toggles the saved list (value 0 = unsave), so clients need one call.
+    for (const s of valid) {
+      if (s.type !== "save") continue;
+      if (s.value === 0) await db.delete(newsSaved).where(eq(newsSaved.itemId, s.itemId));
+      else await db.insert(newsSaved).values({ itemId: s.itemId }).onConflictDoNothing();
+    }
 
     await serial(async () => {
       const model = await loadModel(db);

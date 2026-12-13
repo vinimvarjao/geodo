@@ -252,6 +252,14 @@ export function createFakeNews(options: FakeNewsOptions = {}): { api: NewsApi; s
       return wait(it ? ok({ ...it, saved: state.saved.has(id) }) : fail(404, "not_found"));
     },
     saved: async () => wait(ok({ items: items.filter((it) => state.saved.has(it.id)).map(brief) })),
+    save: async (id: string) => {
+      state.saved.add(id);
+      return wait(ok({ saved: true }));
+    },
+    unsave: async (id: string) => {
+      state.saved.delete(id);
+      return wait(ok({ saved: false }));
+    },
     signals: async (signals) => {
       for (const s of signals) {
         state.signals.push(s);

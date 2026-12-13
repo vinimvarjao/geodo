@@ -188,7 +188,8 @@ export function signalReward(type: SignalKind, value: number | undefined, wordCo
       return f >= 0.5 ? 0.6 : 0.6 * f;
     }
     case "save":
-      return 0.8;
+      // value 0 = unsave: no reward either way.
+      return value === 0 ? 0 : 0.8;
     case "crystallized":
       return 1;
     case "dismiss":
