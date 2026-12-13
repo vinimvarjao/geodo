@@ -1,5 +1,8 @@
 import type { BookFormat, HighlightColor } from "@geodo/reader";
 
+/** 1 = has local changes not yet acknowledged by the server. */
+export type Dirty = 0 | 1;
+
 export interface Book {
   id: string;
   sha256: string;
@@ -15,6 +18,9 @@ export interface Book {
   hlc: string;
   deletedAt?: number;
   syncState: "local" | "uploaded";
+  /** Server-side cover hash once the cover has been uploaded or received. */
+  coverSha256?: string;
+  dirty?: Dirty;
 }
 
 export interface FileRow {
@@ -31,6 +37,7 @@ export interface Position {
   chapter: string;
   hlc: string;
   updatedAt: number;
+  dirty?: Dirty;
 }
 
 export interface Annotation {
@@ -45,6 +52,7 @@ export interface Annotation {
   createdAt: number;
   updatedAt: number;
   deletedAt?: number;
+  dirty?: Dirty;
 }
 
 export interface EventRow {
@@ -53,4 +61,17 @@ export interface EventRow {
   payload: Record<string, unknown>;
   at: number;
   deviceId: string;
+  dirty?: Dirty;
+}
+
+export interface SettingRow {
+  key: string;
+  value: unknown;
+  hlc: string;
+  dirty?: Dirty;
+}
+
+export interface MetaRow {
+  key: string;
+  value: unknown;
 }

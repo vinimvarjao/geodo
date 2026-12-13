@@ -15,9 +15,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
 import { Sheet } from "../../components/sheet";
 import { addAnnotation, deleteAnnotation, updateAnnotation } from "../../data/annotations";
-import { getBookFile, getLatestPosition, savePosition, touchBookOpened } from "../../data/books";
+import { getBookFile, savePosition, touchBookOpened } from "../../data/books";
 import { db } from "../../data/db";
 import { useLive } from "../../data/live";
+import { getDeviceId } from "../../data/device";
+import { findAheadPosition, pickInitialPosition } from "../../data/position-conflict";
+import { deviceNames } from "../../data/settings";
+import { downloadBook } from "../sync/sync-service";
 import { loadReaderSettings, saveReaderSettings } from "../../data/reader-settings";
 import type { Annotation, Book } from "../../data/types";
 import { SettingsSheet } from "./settings-sheet";
@@ -66,7 +70,7 @@ function ColorDots({ onPick, current, labelKey }: { onPick: (c: HighlightColor) 
 export function ReaderScreen() {
   const { bookId } = useParams();
   const { t } = useTranslation();
-  const [state, setState] = useState<{ status: "loading" } | { status: "error"; key: string } | { status: "ready"; data: Loaded }>({ status: "loading" });
+  const [state, setState] = useState<{ status: "loading" } | { status: "error"; key: string } | { status: "downloading"; percent: number } | { status: "ready"; data: Loaded }>({ status: "loading" });
   const [settings, setSettings] = useState<ReaderSettings>(loadReaderSettings);
   const [toc, setToc] = useState<TocItem[]>([]);
   const [location, setLocation] = useState<ReaderLocation>();
@@ -87,9 +91,17 @@ export function ReaderScreen() {
     void (async () => {
       const book = await db.books.get(bookId);
       if (!book || book.deletedAt) return !cancelled && setState({ status: "error", key: "reader.notFound" });
-      const file = await getBookFile(book);
-      if (!file) return !cancelled && setState({ status: "error", key: "reader.missingFile" });
-      const position = await getLatestPosition(book.id);
+      let file = await getBookFile(book);
+      if (!file) {
+        setState({ status: "downloading", percent: 0 });
+        const res = await downloadBook(book.id, (got, total) => {
+          if (!cancelled) setState({ status: "downloading", percent: Math.round((got / Math.max(1, total)) * 100) });
+        });
+        if (cancelled) return;
+        file = res.ok ? await getBookFile(book) : undefined;
+        if (!file) return setState({ status: "error", key: "sync.downloadFailed" });
+      }
+      const position = pickInitialPosition(await db.positions.where("bookId").equals(book.id).toArray(), getDeviceId());
       if (cancelled) return;
       void touchBookOpened(book.id);
       setState({ status: "ready", data: { book, file, initialLocation: position?.cfi } });
@@ -126,6 +138,11 @@ export function ReaderScreen() {
     () => (annotations ?? []).map((a) => ({ id: a.id, cfiRange: a.cfiRange, color: a.color, text: a.text, note: a.note })),
     [annotations],
   );
+  const positions = useLive(() => (bookId ? db.positions.where("bookId").equals(bookId).toArray() : []), [bookId]);
+  const names = useLive(() => deviceNames(), []);
+  const [stayedHlc, setStayedHlc] = useState("");
+  const ahead = state.status === "ready" ? findAheadPosition(positions ?? [], getDeviceId()) : undefined;
+  const showAhead = ahead !== undefined && ahead.hlc > stayedHlc;
   const editing: Annotation | undefined = annotations?.find((a) => a.id === editingId);
 
   function updateSettings(next: ReaderSettings) {
@@ -145,6 +162,11 @@ export function ReaderScreen() {
       <div className="grid min-h-dvh place-items-center bg-bg p-6 text-center">
         {state.status === "loading" ? (
           <p role="status">{t("common.loading")}</p>
+        ) : state.status === "downloading" ? (
+          <div className="flex w-64 flex-col items-center gap-3">
+            <p role="status">{t("sync.downloading", { percent: state.percent })}</p>
+            <progress className="w-full" max={100} value={state.percent} aria-label={t("sync.downloading", { percent: state.percent })} />
+          </div>
         ) : (
           <div className="flex flex-col items-center gap-4">
             <p role="alert">{t(state.key as "reader.notFound")}</p>
@@ -222,6 +244,31 @@ export function ReaderScreen() {
             onReady={setToc}
             onError={() => setReaderError(true)}
           />
+        )}
+        {showAhead && ahead && (
+          <div
+            role="status"
+            className="absolute inset-x-0 top-3 z-10 mx-auto flex w-fit max-w-[95%] flex-wrap items-center gap-2 rounded-full border border-line bg-surface px-4 py-1 text-fg shadow-lg"
+          >
+            <span>
+              {t("sync.positionAhead", {
+                percent: Math.round(ahead.progress * 100),
+                device: names?.get(ahead.deviceId) || t("sync.otherDevice"),
+              })}
+            </span>
+            <Button
+              
+              onClick={() => {
+                setStayedHlc(ahead.hlc);
+                void readerRef.current?.goTo(ahead.cfi);
+              }}
+            >
+              {t("sync.go")}
+            </Button>
+            <Button  variant="ghost" onClick={() => setStayedHlc(ahead.hlc)}>
+              {t("sync.stay")}
+            </Button>
+          </div>
         )}
         {selection && (
           <div

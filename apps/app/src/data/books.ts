@@ -1,4 +1,5 @@
 import { detectFormat, readMetadata, type BookFormat, type BookMeta } from "@geodo/reader";
+import { bookIdFromSha256 } from "./book-id";
 import { db } from "./db";
 import { getDeviceId } from "./device";
 import * as hlc from "./hlc";
@@ -49,7 +50,7 @@ export async function importBook(file: File): Promise<ImportResult> {
   const existing = await db.books.where("sha256").equals(sha256).first();
   if (existing) {
     if (!existing.deletedAt) return { status: "duplicate", book: existing };
-    const restored: Book = { ...existing, deletedAt: undefined, updatedAt: Date.now(), hlc: hlc.now() };
+    const restored: Book = { ...existing, deletedAt: undefined, updatedAt: Date.now(), hlc: hlc.now(), dirty: 1 };
     await db.books.put(restored);
     return { status: "restored", book: restored };
   }
@@ -67,7 +68,7 @@ export async function importBook(file: File): Promise<ImportResult> {
   }
   const nowMs = Date.now();
   const book: Book = {
-    id: crypto.randomUUID(),
+    id: bookIdFromSha256(sha256),
     sha256,
     title: meta.title?.trim() || filenameTitle(file.name),
     author: meta.author,
@@ -79,6 +80,7 @@ export async function importBook(file: File): Promise<ImportResult> {
     updatedAt: nowMs,
     hlc: hlc.now(),
     syncState: "local",
+    dirty: 1,
   };
   await db.transaction("rw", db.books, db.files, async () => {
     if (!(await db.files.get(sha256))) await db.files.put({ sha256, blob: new Blob([file], { type: file.type }) });
@@ -89,7 +91,7 @@ export async function importBook(file: File): Promise<ImportResult> {
 
 export async function softDeleteBook(id: string): Promise<void> {
   const nowMs = Date.now();
-  await db.books.update(id, { deletedAt: nowMs, updatedAt: nowMs, hlc: hlc.now() });
+  await db.books.update(id, { deletedAt: nowMs, updatedAt: nowMs, hlc: hlc.now(), dirty: 1 });
 }
 
 export async function touchBookOpened(id: string): Promise<void> {
@@ -113,6 +115,7 @@ export async function savePosition(
     chapter: p.chapter ?? "",
     hlc: hlc.now(),
     updatedAt: Date.now(),
+    dirty: 1,
   };
   await db.positions.put(row);
 }
