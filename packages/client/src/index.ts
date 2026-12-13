@@ -1,4 +1,5 @@
-export * from "./sync-protocol";
+import type { SyncRequest, SyncResponse } from "./sync-protocol.js";
+export * from "./sync-protocol.js";
 export type ApiError = {
   kind: "http" | "network" | "aborted";
   status: number;
@@ -19,7 +20,7 @@ export interface ClientOptions {
   fetch?: typeof fetch;
 }
 
-export type BookFormat = "epub" | "mobi" | "azw3" | "pdf";
+export type BookFormat = "epub" | "mobi" | "azw3" | "fb2" | "cbz" | "pdf";
 
 export interface BookRecord {
   id: string;
@@ -52,6 +53,7 @@ export interface Me {
 }
 
 export interface DeviceInfo {
+  deviceId?: string;
   deviceName?: string;
   platform?: string;
 }
@@ -194,6 +196,7 @@ export function createClient(options: ClientOptions) {
       },
       me: () => json<Me>("/auth/me"),
     },
+    sync: (req: SyncRequest) => json<SyncResponse>("/sync", jsonBody("POST", req)),
     books: {
       list: (params: { updatedSince?: string; includeDeleted?: boolean } = {}) => {
         const q = new URLSearchParams();

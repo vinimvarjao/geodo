@@ -2,9 +2,9 @@ import { sql } from "drizzle-orm";
 import {
   doublePrecision,
   index,
-  integer,
   jsonb,
   pgEnum,
+  pgSequence,
   pgTable,
   primaryKey,
   text,
@@ -15,8 +15,15 @@ import {
   check,
 } from "drizzle-orm/pg-core";
 
-export const bookFormat = pgEnum("book_format", ["epub", "mobi", "azw3", "pdf"]);
+export const bookFormat = pgEnum("book_format", ["epub", "mobi", "azw3", "fb2", "cbz", "pdf"]);
 export const annotationKind = pgEnum("annotation_kind", ["highlight", "note"]);
+
+export const syncSeq = pgSequence("sync_seq");
+
+const seqColumn = () =>
+  bigint("seq", { mode: "number" })
+    .notNull()
+    .default(sql`nextval('sync_seq')`);
 
 const timestamps = {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -77,10 +84,12 @@ export const books = pgTable(
     format: bookFormat("format").notNull(),
     size: bigint("size", { mode: "number" }).notNull(),
     storageKey: text("storage_key").notNull(),
+    addedAt: timestamp("added_at", { withTimezone: true }).notNull().defaultNow(),
+    seq: seqColumn(),
     ...timestamps,
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
   },
-  (t) => [uniqueIndex("books_sha256_unique").on(t.sha256), index("books_updated_at_idx").on(t.updatedAt)],
+  (t) => [uniqueIndex("books_sha256_unique").on(t.sha256), index("books_updated_at_idx").on(t.updatedAt), index("books_seq_idx").on(t.seq)],
 );
 
 export const readingPositions = pgTable(
@@ -95,13 +104,16 @@ export const readingPositions = pgTable(
     cfi: text("cfi").notNull(),
     progress: doublePrecision("progress").notNull(),
     textSnippet: text("text_snippet"),
+    chapter: text("chapter"),
     hlc: text("hlc").notNull(),
+    seq: seqColumn(),
     updatedAt: timestamps.updatedAt,
   },
   (t) => [
     primaryKey({ columns: [t.bookId, t.deviceId] }),
     check("reading_positions_progress_range", sql`${t.progress} >= 0 AND ${t.progress} <= 1`),
     index("reading_positions_hlc_idx").on(t.hlc),
+    index("reading_positions_seq_idx").on(t.seq),
   ],
 );
 
@@ -116,12 +128,13 @@ export const annotations = pgTable(
     cfiRange: text("cfi_range").notNull(),
     text: text("text").notNull(),
     note: text("note"),
-    color: text("color"),
+    color: text("color").notNull().default("yellow"),
     hlc: text("hlc").notNull(),
+    seq: seqColumn(),
     ...timestamps,
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
   },
-  (t) => [index("annotations_book_idx").on(t.bookId), index("annotations_hlc_idx").on(t.hlc)],
+  (t) => [index("annotations_book_idx").on(t.bookId), index("annotations_hlc_idx").on(t.hlc), index("annotations_seq_idx").on(t.seq)],
 );
 
 export const events = pgTable(
@@ -132,7 +145,21 @@ export const events = pgTable(
     payload: jsonb("payload").$type<Record<string, unknown>>().notNull().default({}),
     occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull(),
     deviceId: uuid("device_id").references(() => devices.id, { onDelete: "set null" }),
-    seq: integer("seq").generatedAlwaysAsIdentity(),
+    seq: seqColumn(),
   },
-  (t) => [index("events_occurred_at_idx").on(t.occurredAt), index("events_type_idx").on(t.type)],
+  (t) => [index("events_occurred_at_idx").on(t.occurredAt), index("events_type_idx").on(t.type), index("events_seq_idx").on(t.seq)],
+);
+
+export const settings = pgTable(
+  "settings",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    key: text("key").notNull(),
+    value: jsonb("value").$type<unknown>().notNull(),
+    hlc: text("hlc").notNull(),
+    seq: seqColumn(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.key] }), index("settings_seq_idx").on(t.seq)],
 );

@@ -8,7 +8,7 @@ import { HttpError, readHead, sha256Hex, sniffContentType, toWeb } from "./http.
 import { SHA256_RE, storageKey, type FileStorage } from "./storage.js";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const FORMATS = ["epub", "mobi", "azw3", "pdf"] as const;
+const FORMATS = ["epub", "mobi", "azw3", "fb2", "cbz", "pdf"] as const;
 const COVER_MAX = 2 * 1024 * 1024;
 const COVER_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 const HLC_MAX = 128;
@@ -106,6 +106,7 @@ export function createBooksRouter(db: Database, storage: FileStorage, files: Fil
           storageKey: storageKey(sha),
           deletedAt: null,
           updatedAt: sql`now()`,
+          seq: sql`nextval('sync_seq')`,
         },
         setWhere: sql`${hlcRank(books.hlc)} < ${hlcRank(sql`${hlc}::text`)}`,
       });
@@ -121,7 +122,7 @@ export function createBooksRouter(db: Database, storage: FileStorage, files: Fil
     if (!existing) throw new HttpError(404, "not_found");
     await db
       .update(books)
-      .set({ deletedAt: sql`now()`, hlc, updatedAt: sql`now()` })
+      .set({ deletedAt: sql`now()`, hlc, updatedAt: sql`now()`, seq: sql`nextval('sync_seq')` })
       .where(and(eq(books.id, id), sql`${hlcRank(books.hlc)} < ${hlcRank(sql`${hlc}::text`)}`));
     const [row] = await db.select().from(books).where(eq(books.id, id)).limit(1);
     return c.json({ book: serialize(row!), applied: row!.hlc === hlc });
@@ -139,7 +140,7 @@ export function createBooksRouter(db: Database, storage: FileStorage, files: Fil
     if (!COVER_TYPES.has(sniffContentType(data))) throw new HttpError(415, "unsupported_image");
     const sha = sha256Hex(data);
     if ((await storage.size(sha)) === null) await files.putWhole(sha, Readable.from([data]), COVER_MAX);
-    await db.update(books).set({ coverSha256: sha, updatedAt: sql`now()` }).where(eq(books.id, id));
+    await db.update(books).set({ coverSha256: sha, updatedAt: sql`now()`, seq: sql`nextval('sync_seq')` }).where(eq(books.id, id));
     return c.json({ coverSha256: sha, size: data.length });
   });
 

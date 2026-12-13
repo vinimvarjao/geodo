@@ -15,6 +15,13 @@
       "when": 1797178983753,
       "tag": "0001_chubby_rafael_vega",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797181537574,
+      "tag": "0002_soft_silverclaw",
+      "breakpoints": true
     }
   ]
 }

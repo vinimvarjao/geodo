@@ -3,6 +3,7 @@ import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { createAuth, type AppEnv, type AuthOptions } from "./auth.js";
 import { createBooksRouter } from "./books.js";
+import { createSyncRouter } from "./sync.js";
 import type { Env } from "./env.js";
 import { createFileService, createFilesRouter } from "./files.js";
 import { HttpError } from "./http.js";
@@ -63,7 +64,7 @@ export function createApp({ env, db, storage, checkDb, auth: authOpts }: AppDeps
   protectedApp.use("*", requireAuth);
   protectedApp.route("/files", filesRouter);
   protectedApp.route("/books", booksRouter);
-  protectedApp.route("/sync", notImplemented("sync"));
+  protectedApp.route("/sync", createSyncRouter(db));
   protectedApp.route("/mcp", notImplemented("mcp"));
   app.route("/", protectedApp);
 

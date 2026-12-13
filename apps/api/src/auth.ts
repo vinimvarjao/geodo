@@ -72,8 +72,16 @@ async function readJson(c: Parameters<MiddlewareHandler>[0]): Promise<Record<str
 const str = (v: unknown, max: number): string | null =>
   typeof v === "string" && v.length > 0 && v.length <= max ? v : null;
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 function parseDevice(body: Record<string, unknown>) {
+  let id: string | undefined;
+  if (body.deviceId !== undefined && body.deviceId !== null) {
+    if (typeof body.deviceId !== "string" || !UUID_RE.test(body.deviceId)) throw new HttpError(400, "invalid_device_id");
+    id = body.deviceId.toLowerCase();
+  }
   return {
+    id,
     name: str(body.deviceName, 100) ?? "Unknown device",
     platform: str(body.platform, 50) ?? "unknown",
   };
@@ -87,10 +95,21 @@ export function createAuth(db: Database, opts: AuthOptions = {}) {
   const loginLimiter = opts.loginLimiter ?? new RateLimiter(5, 60_000);
   let dummyHash: Promise<string> | undefined;
 
-  async function issueSession(userId: string, device: { name: string; platform: string }) {
+  async function issueSession(userId: string, device: { id?: string; name: string; platform: string }) {
     const token = newToken();
     const deviceId = await db.transaction(async (tx) => {
-      const [d] = await tx.insert(devices).values({ userId, ...device, lastSeenAt: new Date() }).returning();
+      const { id, ...info } = device;
+      let existing: { id: string; userId: string } | undefined;
+      if (id) {
+        [existing] = await tx.select({ id: devices.id, userId: devices.userId }).from(devices).where(eq(devices.id, id)).limit(1);
+        if (existing && existing.userId !== userId) throw new HttpError(409, "device_conflict");
+      }
+      if (existing) {
+        await tx.update(devices).set({ ...info, lastSeenAt: new Date() }).where(eq(devices.id, existing.id));
+        await tx.insert(sessions).values({ userId, deviceId: existing.id, tokenHash: tokenHash(token) });
+        return existing.id;
+      }
+      const [d] = await tx.insert(devices).values({ ...(id ? { id } : {}), userId, ...info, lastSeenAt: new Date() }).returning();
       await tx.insert(sessions).values({ userId, deviceId: d!.id, tokenHash: tokenHash(token) });
       return d!.id;
     });
