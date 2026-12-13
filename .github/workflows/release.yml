@@ -45,7 +45,9 @@ jobs:
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
           export GEODO_VERSION_NAME="$VERSION"
-          export GEODO_VERSION_CODE="${{ github.run_number }}"
+          IFS=. read -r MAJ MIN PAT <<< "${VERSION%%-*}"
+          # Monotonic code from semver: 0.3.0 -> 3000, 1.2.3 -> 1002003
+          export GEODO_VERSION_CODE=$(( MAJ * 1000000 + MIN * 1000 + PAT ))
           ./gradlew assembleRelease
           mkdir -p "$GITHUB_WORKSPACE/dist"
           APK=$(ls app/build/outputs/apk/release/*.apk | head -n 1)
