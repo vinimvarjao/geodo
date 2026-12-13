@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Reader demo</title>
+    <style>
+      html, body, #root { height: 100%; margin: 0; font-family: system-ui, sans-serif; }
+      #root { display: flex; flex-direction: column; }
+      .bar { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px; align-items: center; border-bottom: 1px solid #8884; font-size: 13px; }
+      .main { flex: 1; display: flex; min-height: 0; }
+      .stage { flex: 1; min-width: 0; }
+      aside { width: 220px; overflow: auto; border-left: 1px solid #8884; font-size: 12px; padding: 8px; }
+      aside button { display: block; background: none; border: 0; padding: 2px 0; text-align: left; cursor: pointer; color: inherit; }
+      #status { font-family: monospace; font-size: 11px; opacity: 0.8; }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="./main.tsx"></script>
+  </body>
+</html>
