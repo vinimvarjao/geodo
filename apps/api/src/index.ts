@@ -3,6 +3,7 @@ import { createDb, runMigrations } from "@geodo/db";
 import { sql } from "drizzle-orm";
 import { mkdir } from "node:fs/promises";
 import { createApp } from "./app.js";
+import { LocalFileStorage } from "./storage.js";
 import { loadEnv } from "./env.js";
 
 const env = loadEnv();
@@ -13,6 +14,8 @@ await mkdir(env.filesDir, { recursive: true });
 
 const app = createApp({
   env,
+  db,
+  storage: new LocalFileStorage(env.filesDir),
   checkDb: async () => {
     await db.execute(sql`select 1`);
   },

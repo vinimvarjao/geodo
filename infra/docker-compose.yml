@@ -25,7 +25,8 @@ services:
     environment:
       DATABASE_URL: postgres://${POSTGRES_USER:-geodo}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-geodo}
       FILES_DIR: /data/files
-      CORS_ORIGIN: ${CORS_ORIGIN:-https://geodo-app.forjacorp.com}
+      CORS_ORIGIN: ${CORS_ORIGIN:-https://geodo-app.forjacorp.com,https://localhost,capacitor://localhost}
+      MAX_FILE_BYTES: ${MAX_FILE_BYTES:-314572800}
       PORT: "3000"
     volumes:
       - geodo_files:/data/files

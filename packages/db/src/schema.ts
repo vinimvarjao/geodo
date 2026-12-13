@@ -28,6 +28,7 @@ export const users = pgTable(
   {
     id: uuid("id").primaryKey().defaultRandom(),
     email: text("email").notNull(),
+    passwordHash: text("password_hash"),
     displayName: text("display_name"),
     locale: text("locale").notNull().default("en"),
     ...timestamps,
@@ -46,6 +47,23 @@ export const devices = pgTable("devices", {
   createdAt: timestamps.createdAt,
 });
 
+export const sessions = pgTable(
+  "sessions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    deviceId: uuid("device_id")
+      .notNull()
+      .references(() => devices.id, { onDelete: "cascade" }),
+    tokenHash: text("token_hash").notNull(),
+    createdAt: timestamps.createdAt,
+    lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
+  },
+  (t) => [uniqueIndex("sessions_token_hash_unique").on(t.tokenHash)],
+);
+
 export const books = pgTable(
   "books",
   {
@@ -53,13 +71,16 @@ export const books = pgTable(
     sha256: text("sha256").notNull(),
     title: text("title").notNull(),
     author: text("author"),
+    language: text("language"),
+    coverSha256: text("cover_sha256"),
+    hlc: text("hlc").notNull().default(""),
     format: bookFormat("format").notNull(),
     size: bigint("size", { mode: "number" }).notNull(),
     storageKey: text("storage_key").notNull(),
     ...timestamps,
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
   },
-  (t) => [uniqueIndex("books_sha256_unique").on(t.sha256)],
+  (t) => [uniqueIndex("books_sha256_unique").on(t.sha256), index("books_updated_at_idx").on(t.updatedAt)],
 );
 
 export const readingPositions = pgTable(

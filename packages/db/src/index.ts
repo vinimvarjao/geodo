@@ -35,3 +35,4 @@ export type GeodoEvent = typeof schema.events.$inferSelect;
 export type NewGeodoEvent = typeof schema.events.$inferInsert;
 export type BookFormat = (typeof schema.bookFormat.enumValues)[number];
 export type AnnotationKind = (typeof schema.annotationKind.enumValues)[number];
+export type Session = typeof schema.sessions.$inferSelect;
