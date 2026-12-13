@@ -1,4 +1,4 @@
-import type { SyncBook, SyncChanges, SyncRequest, SyncResponse } from "@geodo/client";
+import type { SyncBook, SyncCard, SyncChanges, SyncReflection, SyncRequest, SyncResponse } from "@geodo/client";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createTestApp, sha } from "./helpers.js";
 
@@ -23,6 +23,40 @@ const book = (id: string, h: string, extra: Partial<SyncBook> = {}): SyncBook =>
   size: 10,
   coverSha256: null,
   addedAt: T,
+  hlc: h,
+  deletedAt: null,
+  ...extra,
+});
+
+const REFL = "55555555-5555-4555-8555-555555555555";
+const CARD = "66666666-6666-4666-8666-666666666666";
+
+const reflection = (h: string, extra: Partial<SyncReflection> = {}): SyncReflection => ({
+  id: REFL,
+  sourceType: "book",
+  sourceId: BOOK,
+  sourceTitle: "T",
+  prompt: "recall",
+  text: "I learned things",
+  inputMode: "text",
+  audioSeconds: null,
+  createdAt: T,
+  status: "pending",
+  crystal: null,
+  crystallizedAt: null,
+  hlc: h,
+  deletedAt: null,
+  ...extra,
+});
+
+const card = (h: string, extra: Partial<SyncCard> = {}): SyncCard => ({
+  id: CARD,
+  reflectionId: REFL,
+  front: "q",
+  back: "a",
+  fsrs: { due: T, stability: 0, state: 0 },
+  due: T,
+  createdAt: T,
   hlc: h,
   deletedAt: null,
   ...extra,
@@ -144,6 +178,25 @@ describe("sync", () => {
     const r = await b.sync({ books: [book(BOOK, hlc(1, B))] });
     expect(r.cursor).toBe(head.cursor);
     expect(r.changes.books?.[0]?.title).toBe("srv");
+  });
+
+  it("round-trips reflections and cards, with LWW and tombstones", async () => {
+    const push = await a.sync({ reflections: [reflection(hlc(2, A))], cards: [card(hlc(2, A))] });
+    expect(push.accepted).toBe(2);
+    const pull = await b.sync();
+    expect(pull.changes.reflections).toEqual([reflection(hlc(2, A))]);
+    expect(pull.changes.cards).toEqual([card(hlc(2, A))]);
+
+    const done = reflection(hlc(5, B), { status: "crystallized", crystal: { summary: "s" }, crystallizedAt: T });
+    expect((await b.sync({ reflections: [done] })).accepted).toBe(1);
+    const stale = await a.sync({ reflections: [reflection(hlc(3, A), { text: "old" })], cards: [card(hlc(1, A), { front: "old" })] });
+    expect(stale).toMatchObject({ accepted: 0, superseded: 2 });
+    expect(stale.changes.reflections?.[0]).toMatchObject({ status: "crystallized", crystal: { summary: "s" } });
+
+    await a.sync({ cards: [card(hlc(9, A), { deletedAt: "2026-02-01T00:00:00.000Z" })] });
+    const s = await state(b);
+    expect(s.cards?.[0]?.deletedAt).toBe("2026-02-01T00:00:00.000Z");
+    expect(s.reflections).toHaveLength(1);
   });
 
   it("propagates tombstones", async () => {

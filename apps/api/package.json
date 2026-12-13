@@ -12,8 +12,10 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@geodo/core": "workspace:*",
     "@geodo/db": "workspace:*",
     "@hono/node-server": "^2.1.11",
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "@node-rs/argon2": "^2.2.2",
     "drizzle-orm": "^0.45.4",
     "hono": "^5.0.2",
