@@ -1,9 +1,9 @@
+import { classifyDay, isFullCrystal } from "./day.js";
+import { completedQuests } from "./quests.js";
 import { levelFromXp } from "./level.js";
 import { addDays, dayNumber, localTime, weekStart, weekday } from "./time.js";
 import {
   DEFAULT_SETTINGS,
-  type CrystallizationEvent,
-  type DayStatus,
   type GeodoEvent,
   type GeodoState,
   type Mood,
@@ -12,10 +12,7 @@ import {
   type TodayStatus,
 } from "./types.js";
 
-export const FULL_MINUTES = 10;
-export const MINIMUM_MINUTES = 3;
-export const FULL_WORDS = 40;
-export const FULL_AUDIO_SECONDS = 30;
+export { FULL_MINUTES, MINIMUM_MINUTES, FULL_WORDS, FULL_AUDIO_SECONDS, classifyDay } from "./day.js";
 export const REPAIR_EXTRA_NEEDED = 2;
 export const REPAIR_WINDOW_DAYS = 2;
 export const FREEZE_EVERY = 7;
@@ -38,17 +35,6 @@ interface Halving {
   day: string;
   before: number;
   repaired: boolean;
-}
-
-function isFullCrystal(e: CrystallizationEvent): boolean {
-  return (e.wordCount ?? 0) >= FULL_WORDS || (e.audioSeconds ?? 0) >= FULL_AUDIO_SECONDS;
-}
-
-export function classifyDay(agg: Pick<DayAgg, "minutes" | "crystals"> | undefined): DayStatus {
-  if (!agg || agg.crystals.length === 0) return "none";
-  if (agg.minutes >= FULL_MINUTES && agg.crystals.some((c) => c.full)) return "full";
-  if (agg.minutes >= MINIMUM_MINUTES) return "minimum";
-  return "none";
 }
 
 function emptyAgg(): DayAgg {
@@ -228,6 +214,17 @@ export function computeState(
     if (dayNumber(day) >= weekFrom && dayNumber(day) <= todayNum) weeklyXp += xp;
   }
 
+  let questXp = 0;
+  let todayQuestXp = 0;
+  let weeklyQuestXp = 0;
+  for (const q of completedQuests(sorted, now, cfg)) {
+    questXp += q.xp;
+    if (q.day === today) todayQuestXp += q.xp;
+    if (dayNumber(q.day) >= weekFrom && dayNumber(q.day) <= todayNum) weeklyQuestXp += q.xp;
+  }
+  totalXp += questXp;
+  weeklyXp += weeklyQuestXp;
+
   return {
     today,
     todayStatus,
@@ -238,7 +235,8 @@ export function computeState(
     minimumDays,
     halfCreditDays: fullDays + minimumDays / 2,
     totalXp,
-    todayXp: dayXp(days.get(today), cfg.dailyXpCap),
+    todayXp: dayXp(days.get(today), cfg.dailyXpCap) + todayQuestXp,
+    questXp,
     weeklyXp,
     level: levelFromXp(totalXp),
     mood,

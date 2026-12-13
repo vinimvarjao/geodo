@@ -71,7 +71,8 @@ describe("xp", () => {
       { type: "review", at: ms(base), cardId: "c", rating: 3 },
       { type: "review", at: ms(base), cardId: "c2", rating: 3 },
     ];
-    expect(state(e, base).totalXp).toBe(30 + 20 + 10);
+    const s = state(e, base);
+    expect(s.totalXp - s.questXp).toBe(30 + 20 + 10);
   });
 
   it("caps daily xp at 200 but not the weekly review", () => {
@@ -81,8 +82,8 @@ describe("xp", () => {
       { type: "weekly_review", at: ms(base) },
     ];
     const s = state(e, base);
-    expect(s.todayXp).toBe(300);
-    expect(s.totalXp).toBe(300);
+    expect(s.todayXp - s.questXp).toBe(300);
+    expect(s.totalXp - s.questXp).toBe(300);
   });
 
   it("cap applies per day", () => {

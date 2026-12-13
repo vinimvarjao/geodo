@@ -102,6 +102,7 @@ export interface GeodoState {
   totalXp: number;
   todayXp: number;
   weeklyXp: number;
+  questXp: number;
   level: LevelInfo;
   mood: Mood;
   repair: RepairInfo | null;
