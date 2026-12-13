@@ -1,6 +1,7 @@
 import { useTranslation } from "@geodo/i18n";
 import { cn } from "@geodo/ui";
 import { BookOpen, CalendarCheck, Diamond, UserCircle } from "@phosphor-icons/react";
+import { DueBadge } from "../features/review/due-badge";
 import { NavLink } from "react-router";
 
 const item = ({ isActive }: { isActive: boolean }) =>
@@ -19,7 +20,10 @@ export function SideRail() {
       <ul className="m-0 flex list-none flex-col gap-2 p-0">
         <li>
           <NavLink to="/" end className={item}>
-            <CalendarCheck size={26} weight="duotone" aria-hidden="true" />
+            <span className="relative">
+              <CalendarCheck size={26} weight="duotone" aria-hidden="true" />
+              <DueBadge />
+            </span>
             {t("nav.today")}
           </NavLink>
         </li>

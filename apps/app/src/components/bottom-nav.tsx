@@ -1,6 +1,7 @@
 import { useTranslation } from "@geodo/i18n";
 import { cn } from "@geodo/ui";
 import { BookOpen, CalendarCheck, Diamond, UserCircle } from "@phosphor-icons/react";
+import { DueBadge } from "../features/review/due-badge";
 import { NavLink } from "react-router";
 
 export function BottomNav() {
@@ -18,7 +19,10 @@ export function BottomNav() {
       <ul className="m-0 mx-auto flex max-w-xl list-none items-end p-0">
         <li className="flex flex-1">
           <NavLink to="/" end className={side}>
-            <CalendarCheck size={26} weight="duotone" aria-hidden="true" />
+            <span className="relative">
+              <CalendarCheck size={26} weight="duotone" aria-hidden="true" />
+              <DueBadge />
+            </span>
             {t("nav.today")}
           </NavLink>
         </li>

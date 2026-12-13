@@ -75,3 +75,18 @@ export interface MetaRow {
   key: string;
   value: unknown;
 }
+
+/** Spaced-repetition card. `fsrs` is a serialized ts-fsrs Card (dates as ISO strings). */
+export interface CardRow {
+  id: string;
+  reflectionId: string | null;
+  front: string;
+  back: string;
+  fsrs: Record<string, unknown>;
+  /** Epoch ms of the next review, indexed for the due query. */
+  due: number;
+  createdAt: number;
+  hlc: string;
+  deletedAt?: number;
+  dirty?: Dirty;
+}

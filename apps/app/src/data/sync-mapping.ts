@@ -1,6 +1,7 @@
-import type { SyncAnnotation, SyncBook, SyncEvent, SyncPosition, SyncSetting } from "@geodo/client";
+import type { SyncAnnotation, SyncCard, SyncBook, SyncEvent, SyncPosition, SyncSetting } from "@geodo/client";
 import { parseHlc } from "./hlc";
-import type { Annotation, Book, EventRow, Position, SettingRow } from "./types";
+import { deserializeFsrs } from "./fsrs-codec";
+import type { Annotation, Book, CardRow, EventRow, Position, SettingRow } from "./types";
 
 const iso = (ms: number): string => new Date(ms).toISOString();
 const ms = (value: string): number => {
@@ -118,3 +119,35 @@ export const eventFromSync = (r: SyncEvent): EventRow => ({ ...r, dirty: 0 });
 export const settingToSync = (s: SettingRow): SyncSetting => ({ key: s.key, value: s.value, hlc: s.hlc });
 
 export const settingFromSync = (r: SyncSetting): SettingRow => ({ ...r, dirty: 0 });
+
+export function cardToSync(c: CardRow): SyncCard {
+  return {
+    id: c.id,
+    reflectionId: c.reflectionId,
+    front: c.front,
+    back: c.back,
+    fsrs: c.fsrs,
+    due: iso(c.due),
+    createdAt: iso(c.createdAt),
+    hlc: c.hlc,
+    deletedAt: c.deletedAt === undefined ? null : iso(c.deletedAt),
+  };
+}
+
+export function cardFromSync(r: SyncCard): CardRow {
+  const createdAt = ms(r.createdAt);
+  // The due column mirrors the serialized card so both stay consistent.
+  const card = deserializeFsrs(r.fsrs, createdAt);
+  return {
+    id: r.id,
+    reflectionId: r.reflectionId,
+    front: r.front,
+    back: r.back,
+    fsrs: r.fsrs,
+    due: Number.isNaN(Date.parse(r.due)) ? card.due.getTime() : ms(r.due),
+    createdAt,
+    hlc: r.hlc,
+    deletedAt: r.deletedAt === null ? undefined : ms(r.deletedAt),
+    dirty: 0,
+  };
+}

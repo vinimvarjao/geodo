@@ -189,3 +189,37 @@ describe("cursor and paging", () => {
     expect(sizes).toEqual([2, 1]);
   });
 });
+
+describe("cards sync", () => {
+  const remoteCard = (front: string, hlc: string) => ({
+    id: "c1",
+    reflectionId: "r1",
+    front,
+    back: "A",
+    fsrs: { due: new Date(5000).toISOString(), reps: 0 },
+    due: new Date(5000).toISOString(),
+    createdAt: new Date(1000).toISOString(),
+    hlc,
+    deletedAt: null,
+  });
+
+  it("pushes dirty cards and clears the flag", async () => {
+    await db.cards.put({ id: "c1", reflectionId: null, front: "Q", back: "A", fsrs: {}, due: 5000, createdAt: 1000, hlc: h(1000, DEVICE), dirty: 1 });
+    let sent: SyncRequest | undefined;
+    await run(async (req) => {
+      sent = req;
+      return ok({});
+    });
+    expect(sent?.changes.cards?.map((c) => c.id)).toEqual(["c1"]);
+    expect((await db.cards.get("c1"))?.dirty).toBe(0);
+  });
+
+  it("applies newer remote cards and ignores older ones", async () => {
+    await run(async () => ok({ changes: { cards: [remoteCard("Server", h(2000))] } }));
+    expect((await db.cards.get("c1"))?.front).toBe("Server");
+    await run(async () => ok({ changes: { cards: [remoteCard("Older", h(1500))] } }));
+    expect((await db.cards.get("c1"))?.front).toBe("Server");
+    await run(async () => ok({ changes: { cards: [remoteCard("Newer", h(3000))] } }));
+    expect((await db.cards.get("c1"))?.front).toBe("Newer");
+  });
+});

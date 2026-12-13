@@ -4,6 +4,7 @@ import { buttonVariants, Card, CardTitle, ProgressRing } from "@geodo/ui";
 import { Link } from "react-router";
 import { Bolota, type BolotaState } from "../../components/bolota";
 import { bookProgressMap } from "../../data/books";
+import { countDueCards, currentShine, listCards } from "../../data/cards";
 import { db } from "../../data/db";
 import { loadGeodoEvents } from "../../data/events";
 import { useLive } from "../../data/live";
@@ -31,7 +32,10 @@ async function loadToday() {
   const books = (await db.books.toArray()).filter((b) => !b.deletedAt && b.lastOpenedAt);
   const last = books.sort((a, b) => (b.lastOpenedAt ?? 0) - (a.lastOpenedAt ?? 0))[0];
   const progress = last ? ((await bookProgressMap()).get(last.id) ?? 0) : 0;
-  return { state, minutes, last, progress };
+  const due = await countDueCards(now);
+  const hasCards = (await listCards()).length > 0;
+  const shine = await currentShine(now);
+  return { state, minutes, last, progress, due, hasCards, shine };
 }
 
 export function TodayScreen() {
@@ -53,7 +57,7 @@ export function TodayScreen() {
     <section className="flex flex-col gap-5">
       <h1 className="text-3xl font-bold">{t("today.title")}</h1>
       <Card className="flex flex-col items-center gap-3 text-center">
-        <Bolota state={state ? moodToBolota[state.mood] : "curled"} />
+        <Bolota state={state ? moodToBolota[state.mood] : "curled"} shine={data?.hasCards ? data.shine : undefined} />
         <p className="m-0 text-muted">{t("today.subtitle")}</p>
       </Card>
 
@@ -95,6 +99,41 @@ export function TodayScreen() {
               }}
             />
           </div>
+        </Card>
+      </div>
+
+      <div className="grid gap-5 sm:grid-cols-2">
+        <Card className="flex flex-col gap-2">
+          <CardTitle>{t("today.dueTitle")}</CardTitle>
+          <p className="m-0 text-muted">
+            {data && data.due > 0 ? t("today.dueSome", { count: data.due }) : t("today.dueNone")}
+          </p>
+          {data && data.due > 0 && (
+            <Link to="/review" className={buttonVariants({ className: "self-start" })}>
+              {t("today.reviewCta", { count: data.due })}
+            </Link>
+          )}
+        </Card>
+        <Card className="flex flex-col gap-2">
+          <CardTitle>{t("today.shineTitle")}</CardTitle>
+          {data?.hasCards ? (
+            <>
+              <p className="m-0 text-2xl font-bold">{Math.round(data.shine * 100)}%</p>
+              <div
+                role="progressbar"
+                aria-label={t("today.shineTitle")}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={Math.round(data.shine * 100)}
+                className="h-2 overflow-hidden rounded-full bg-line"
+              >
+                <div className="h-full bg-accent" style={{ width: `${data.shine * 100}%` }} />
+              </div>
+              <p className="m-0 text-sm text-muted">{t("today.shineHelp")}</p>
+            </>
+          ) : (
+            <p className="m-0 text-muted">{t("today.shineEmpty")}</p>
+          )}
         </Card>
       </div>
 

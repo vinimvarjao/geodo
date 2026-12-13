@@ -1,6 +1,6 @@
 import Dexie, { type EntityTable, type Table } from "dexie";
 import { rekeyBooks } from "./book-id";
-import type { Annotation, Book, EventRow, FileRow, MetaRow, Position, SettingRow } from "./types";
+import type { Annotation, Book, CardRow, EventRow, FileRow, MetaRow, Position, SettingRow } from "./types";
 
 export class GeodoDb extends Dexie {
   books!: EntityTable<Book, "id">;
@@ -10,6 +10,7 @@ export class GeodoDb extends Dexie {
   events!: EntityTable<EventRow, "id">;
   settings!: EntityTable<SettingRow, "key">;
   meta!: EntityTable<MetaRow, "key">;
+  cards!: EntityTable<CardRow, "id">;
 
   constructor(name = "geodo") {
     super(name);
@@ -37,6 +38,8 @@ export class GeodoDb extends Dexie {
     this.version(3).upgrade(async (tx) => {
       await rekeyBooks({ books: tx.table("books"), positions: tx.table("positions"), annotations: tx.table("annotations"), events: tx.table("events") });
     });
+    // Version 10 (gaps are fine) leaves room for other schema bumps in between.
+    this.version(10).stores({ cards: "id, reflectionId, due, hlc, deletedAt, dirty" });
   }
 }
 

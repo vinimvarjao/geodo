@@ -1,1 +1,20 @@
 @source "../../../packages/ui/src";
+
+@keyframes bolota-glow {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+@keyframes bolota-twinkle {
+  0%, 100% { opacity: 0.35; transform: scale(0.8); }
+  50% { opacity: 1; transform: scale(1.1); }
+}
+@keyframes bolota-breathe {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-1.5px); }
+}
+.bolota-glow { animation: bolota-glow 3.2s ease-in-out infinite; }
+.bolota-twinkle { animation: bolota-twinkle 2.4s ease-in-out infinite; transform-box: fill-box; }
+.bolota-breathe { animation: bolota-breathe 3.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .bolota-glow, .bolota-twinkle, .bolota-breathe { animation: none; }
+}
