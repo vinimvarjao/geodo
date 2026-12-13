@@ -1,0 +1,82 @@
+---
+import Base from "../layouts/Base.astro";
+import Bolota from "./Bolota.astro";
+import Shot from "./Shot.astro";
+import { ui } from "../lib/ui";
+import { faqItems } from "../lib/docs";
+import { faqPage, softwareApplication } from "../lib/seo";
+import { APP_URL, path, REPO, RELEASES, type Locale } from "../lib/site";
+interface Props { locale: Locale }
+const { locale } = Astro.props;
+const u = ui[locale];
+const faq = (await faqItems(locale)).slice(0, 10);
+---
+<Base locale={locale} title={u.home.title} description={u.home.description} jsonLd={[softwareApplication(locale, u.home.description), faqPage(locale, faq)]}>
+  <section class="hero">
+    <div class="hero-text">
+      <p class="kicker">{u.hero.kicker}</p>
+      <h1>{u.hero.title}</h1>
+      <p class="lead">{u.hero.lead}</p>
+      <div class="actions">
+        <a class="btn primary" href={RELEASES}>{u.hero.android}</a>
+        <a class="btn" href={APP_URL}>{u.hero.web}</a>
+        <a class="btn ghost" href={REPO}>{u.hero.github}</a>
+      </div>
+      <p class="note">{u.hero.note}</p>
+    </div>
+    <div class="hero-art">
+      <div class="bolota-hero"><Bolota size={120} id="hero" label="Bolota" /></div>
+      <Shot name="today" locale={locale} alt={u.features[3]!.shotAlt} width={280} eager />
+    </div>
+  </section>
+
+  <section id="how" class="band">
+    <h2>{u.how.title}</h2>
+    <ol class="steps">
+      {u.how.steps.map((s, i) => (
+        <li><span class="num">{i + 1}</span><h3>{s.name}</h3><p>{s.text}</p></li>
+      ))}
+    </ol>
+  </section>
+
+  <div id="features">
+    {u.features.map((f, i) => (
+      <section id={f.id} class:list={["feature", i % 2 === 1 && "flip"]}>
+        <div class="feature-text">
+          <h2>{f.name}</h2>
+          <p>{f.text}</p>
+          <ul>{f.points.map((p) => <li>{p}</li>)}</ul>
+        </div>
+        <Shot name={f.shot} locale={locale} alt={f.shotAlt} width={260} />
+      </section>
+    ))}
+  </div>
+
+  <section id="screens" class="band">
+    <h2>{u.screens.title}</h2>
+    <p class="center muted">{u.screens.lead}</p>
+    <ul class="gallery">
+      {u.screens.items.map((s) => (
+        <li><Shot name={s.shot} locale={locale} alt={s.alt} width={220} /><span>{s.label}</span></li>
+      ))}
+      <li><Shot name={u.screens.dark.shot} locale={locale} kind="mobile-dark" alt={u.screens.dark.alt} width={220} /><span>{u.screens.dark.label}</span></li>
+    </ul>
+  </section>
+
+  <section id="faq">
+    <h2>{u.faq.title}</h2>
+    <div class="faq">
+      {faq.map((i) => <details><summary>{i.q}</summary><p>{i.a}</p></details>)}
+    </div>
+    <p class="center"><a href={path(locale, "docs/faq")}>{u.faq.more}</a></p>
+  </section>
+
+  <section class="cta band">
+    <h2>{u.cta.title}</h2>
+    <p class="center muted">{u.cta.text}</p>
+    <div class="actions">
+      <a class="btn primary" href={RELEASES}>{u.hero.android}</a>
+      <a class="btn" href={APP_URL}>{u.hero.web}</a>
+    </div>
+  </section>
+</Base>

@@ -1,0 +1,10 @@
+---
+import { Image } from "astro:assets";
+const all = import.meta.glob<{ default: ImageMetadata }>("../assets/screens/*.webp", { eager: true });
+interface Props { name: string; locale: "en" | "pt-br"; kind?: "mobile" | "mobile-dark" | "desktop"; alt: string; width?: number; eager?: boolean; class?: string }
+const { name, locale, kind = "mobile", alt, width = 300, eager = false, class: cls } = Astro.props;
+const img = all[`../assets/screens/${name}-${locale}-${kind}.webp`]?.default;
+if (!img) throw new Error(`Missing screenshot ${name}-${locale}-${kind}`);
+const height = Math.round((width * img.height) / img.width);
+---
+<Image src={img} alt={alt} width={width} height={height} densities={[1, 2]} format="webp" quality={80} loading={eager ? "eager" : "lazy"} fetchpriority={eager ? "high" : undefined} decoding={eager ? "sync" : "async"} class:list={["shot", cls]} />

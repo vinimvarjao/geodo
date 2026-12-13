@@ -1,0 +1,33 @@
+---
+import { ui } from "../lib/ui";
+import { path, REPO, RELEASES, APP_URL, type Locale } from "../lib/site";
+interface Props { locale: Locale }
+const { locale } = Astro.props;
+const f = ui[locale].footer;
+---
+<footer>
+  <div class="foot">
+    <div>
+      <p class="brand-line">Geodo</p>
+      <p>{f.tagline}</p>
+      <p>{f.license}</p>
+    </div>
+    <div>
+      <h2>{f.product}</h2>
+      <ul>
+        <li><a href={RELEASES}>{f.releases}</a></li>
+        <li><a href={APP_URL}>Web app</a></li>
+        <li><a href={path(locale, "docs/connector")}>{f.connector}</a></li>
+      </ul>
+    </div>
+    <div>
+      <h2>{f.project}</h2>
+      <ul>
+        <li><a href={path(locale, "docs")}>{f.docs}</a></li>
+        <li><a href={path(locale, "privacy")}>{f.privacy}</a></li>
+        <li><a href={REPO}>GitHub</a></li>
+        <li><a href="/llms.txt">{f.llms}</a></li>
+      </ul>
+    </div>
+  </div>
+</footer>
