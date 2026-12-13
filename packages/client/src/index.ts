@@ -244,6 +244,8 @@ export function createClient(options: ClientOptions) {
       },
       item: (id: string) => json<NewsItemFull>(`/news/items/${id}`),
       saved: () => json<{ items: NewsItem[] }>("/news/saved"),
+      save: (id: string) => json<{ saved: boolean }>(`/news/items/${id}/save`, { method: "POST" }),
+      unsave: (id: string) => json<{ saved: boolean }>(`/news/items/${id}/save`, { method: "DELETE" }),
       signals: (signals: NewsSignal[]) => json<{ accepted: number }>("/news/signals", jsonBody("POST", { signals })),
       sources: {
         list: () => json<{ sources: NewsSource[] }>("/news/sources"),
