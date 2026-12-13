@@ -83,11 +83,14 @@ export function ReaderScreen() {
   const readerRef = useRef<ReaderHandle>(null);
   const saveTimer = useRef<number>(undefined);
   const pending = useRef<ReaderLocation>(undefined);
+  /** The first relocate after opening only restores the saved spot; it is not reading. */
+  const restored = useRef(false);
   const markActivity = useReadingTime(bookId);
 
   useEffect(() => {
     if (!bookId) return;
     let cancelled = false;
+    restored.current = false;
     void (async () => {
       const book = await db.books.get(bookId);
       if (!book || book.deletedAt) return !cancelled && setState({ status: "error", key: "reader.notFound" });
@@ -122,6 +125,10 @@ export function ReaderScreen() {
   const onRelocate = useCallback(
     (loc: ReaderLocation) => {
       setLocation(loc);
+      if (!restored.current) {
+        restored.current = true;
+        return;
+      }
       markActivity();
       pending.current = loc;
       window.clearTimeout(saveTimer.current);

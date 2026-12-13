@@ -24,7 +24,7 @@ export interface ConnectInput {
 
 export async function connect({ baseUrl, mode, email, password }: ConnectInput): Promise<Result<null>> {
   const client = makeClient(baseUrl);
-  const device = { ...describeDevice(), deviceId: getDeviceId() } as DeviceInfo;
+  const device: DeviceInfo = { ...describeDevice(), deviceId: getDeviceId() };
   const res = mode === "setup" ? await client.auth.setup(email, password, device) : await client.auth.login(email, password, device);
   if (!res.ok) return res;
   const accountId = `${baseUrl}|${res.value.user.id}`;

@@ -106,9 +106,12 @@ export async function savePosition(
   bookId: string,
   p: { cfi: string; progress: number; snippet?: string; chapter?: string },
 ): Promise<void> {
+  const deviceId = getDeviceId();
+  const current = await db.positions.get([bookId, deviceId]);
+  if (current && current.cfi === p.cfi) return;
   const row: Position = {
     bookId,
-    deviceId: getDeviceId(),
+    deviceId,
     cfi: p.cfi,
     progress: p.progress,
     snippet: p.snippet ?? "",
