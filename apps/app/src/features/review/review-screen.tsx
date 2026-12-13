@@ -1,11 +1,10 @@
-import { computeState } from "@geodo/core";
 import { useTranslation } from "@geodo/i18n";
 import { Button, buttonVariants, Card, cn } from "@geodo/ui";
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { Link } from "react-router";
 import { Bolota } from "../../components/bolota";
 import { currentShine, dueCards, previewIntervals, rateCard, type Rating } from "../../data/cards";
-import { loadGeodoEvents } from "../../data/events";
+import { loadGeodoState } from "../../data/geodo-state";
 import type { CardRow } from "../../data/types";
 import { intervalLabel } from "./interval-label";
 
@@ -13,8 +12,7 @@ const SWIPE_PX = 80;
 /** A card that comes back within this window is shown again in the same session. */
 const REQUEUE_MS = 20 * 60_000;
 
-const timezone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
-const totalXp = async (now: number) => computeState(await loadGeodoEvents(), now, { timezone: timezone() }).totalXp;
+const totalXp = async (now: number) => (await loadGeodoState(now)).state.totalXp;
 
 const buttons = [
   { rating: 1, key: "review.again", tone: "bg-danger text-on-danger" },

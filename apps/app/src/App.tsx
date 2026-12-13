@@ -1,5 +1,6 @@
 import { BrowserRouter, Route, Routes } from "react-router";
 import { Layout } from "./components/layout";
+import { ReminderBootstrap } from "./features/habits/reminder-bootstrap";
 import { LibraryScreen } from "./features/library/library-screen";
 import { ConnectorScreen } from "./features/profile/connector-screen";
 import { ReaderScreen } from "./features/reader/reader-screen";
@@ -13,6 +14,7 @@ export function App() {
   return (
     <BrowserRouter>
       <SyncBootstrap />
+      <ReminderBootstrap />
       <Routes>
         <Route path="read/:bookId" element={<ReaderScreen />} />
         <Route element={<Layout />}>
