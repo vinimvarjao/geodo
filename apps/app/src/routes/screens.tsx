@@ -1,10 +1,10 @@
 import { useTranslation } from "@geodo/i18n";
-import { Card, ProgressRing } from "@geodo/ui";
+import { Card } from "@geodo/ui";
 import { Bolota, type BolotaState } from "../components/bolota";
 import { LanguageSwitcher } from "../components/language-switcher";
 import { ThemeSwitcher } from "../components/theme-switcher";
 
-type Section = "today" | "library" | "crystallize" | "profile";
+type Section = "crystallize" | "profile";
 
 function Screen({ section, bolota, children }: { section: Section; bolota: BolotaState; children?: React.ReactNode }) {
   const { t } = useTranslation();
@@ -20,20 +20,6 @@ function Screen({ section, bolota, children }: { section: Section; bolota: Bolot
   );
 }
 
-export function TodayScreen() {
-  const { t } = useTranslation();
-  return (
-    <Screen section="today" bolota="curled">
-      <div className="flex justify-center">
-        <ProgressRing value={40} tone="accent" label={t("today.title")}>
-          <span className="font-bold">40%</span>
-        </ProgressRing>
-      </div>
-    </Screen>
-  );
-}
-
-export const LibraryScreen = () => <Screen section="library" bolota="curled" />;
 export const CrystallizeScreen = () => <Screen section="crystallize" bolota="open" />;
 
 export function ProfileScreen() {
