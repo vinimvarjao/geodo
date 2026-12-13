@@ -45,7 +45,8 @@ async function authorize(clientId: string, opts: { password?: string; action?: s
   const csrf = /name="csrf" value="([^"]+)"/.exec(html)?.[1] ?? "";
   const post = await ctx.app.request("/oauth/authorize", {
     ...form({ ...Object.fromEntries(q), csrf, email: "me@example.com", password: opts.password ?? "correct horse battery", action: opts.action ?? "allow" }),
-    headers: { "content-type": "application/x-www-form-urlencoded", cookie },
+    // Browsers send Origin on form POSTs; the consent page must keep it a real origin.
+    headers: { "content-type": "application/x-www-form-urlencoded", cookie, origin: new URL(BASE).origin },
   });
   return { page, html, post, verifier, csrf, cookie, q };
 }
@@ -185,6 +186,14 @@ describe("oauth flow", () => {
 });
 
 describe("mcp", () => {
+  it("consent page keeps Origin on its own POST (no `Origin: null`)", async () => {
+    const { body } = await register();
+    const a = await authorize(body.client_id!);
+    // "no-referrer" would make browsers send `Origin: null`, which the CSRF origin check rejects.
+    expect(a.page.headers.get("referrer-policy")).toBe("same-origin");
+    expect(a.post.status).toBe(302);
+  });
+
   it("returns 401 with WWW-Authenticate when unauthenticated", async () => {
     for (const headers of [{}, { authorization: "Bearer gdo_at_" + "x".repeat(43) }, { authorization: `Bearer ${sessionToken}` }]) {
       const res = await ctx.app.request("/mcp", { method: "POST", headers: { ...headers, "content-type": "application/json" }, body: "{}" });

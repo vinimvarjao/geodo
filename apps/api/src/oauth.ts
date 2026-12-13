@@ -76,7 +76,9 @@ const PAGE_HEADERS = {
   "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'",
   "X-Frame-Options": "DENY",
   "X-Content-Type-Options": "nosniff",
-  "Referrer-Policy": "no-referrer",
+  // Not "no-referrer": browsers then send `Origin: null` on the consent form POST, which the
+  // origin check rejects. "same-origin" still sends no referrer to other sites.
+  "Referrer-Policy": "same-origin",
 };
 
 const STYLE = `body{font:16px/1.5 system-ui,sans-serif;background:#f6f5f2;color:#1c1c1a;margin:0;display:grid;place-items:center;min-height:100vh}
