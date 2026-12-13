@@ -4,6 +4,9 @@ const config: CapacitorConfig = {
   appId: "com.forjacorp.geodo",
   appName: "Geodo",
   webDir: "dist",
+  plugins: {
+    SystemBars: { insetsHandling: "css", initialViewportFitValueHint: "cover" },
+  },
 };
 
 export default config;

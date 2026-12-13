@@ -75,6 +75,8 @@ export interface ReaderHandle {
   goTo(target: string | number): Promise<void>;
   next(): Promise<void>;
   prev(): Promise<void>;
+  /** Drops the text selection in every rendered page and closes the native selection menu. */
+  clearSelection(): void;
 }
 
 export interface ReaderProps {

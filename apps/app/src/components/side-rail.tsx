@@ -14,7 +14,7 @@ export function SideRail() {
   return (
     <nav
       aria-label={t("nav.label")}
-      className="fixed inset-y-0 left-0 z-10 hidden w-24 flex-col border-e border-line bg-surface px-3 py-6 md:flex lg:w-60"
+      className="fixed inset-y-0 left-0 z-10 hidden w-[calc(6rem+var(--inset-left))] flex-col border-e border-line bg-surface pt-[calc(1.5rem+var(--inset-top))] pr-3 pb-[calc(1.5rem+var(--inset-bottom))] pl-[calc(0.75rem+var(--inset-left))] md:flex lg:w-[calc(15rem+var(--inset-left))]"
     >
       <ul className="m-0 flex list-none flex-col gap-2 p-0">
         <li>

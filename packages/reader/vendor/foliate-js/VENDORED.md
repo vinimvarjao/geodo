@@ -17,3 +17,4 @@ Local modifications:
 - `paginator.js`: `setStylesImportant` ignores a missing element (a render racing an iframe reload had `document.body === null`).
 - `paginator.js`: touchend only snaps after an actual drag, so a tap-triggered page turn is not undone by the snap; `scrolled`/`columnize` return when the document body is missing.
 - `paginator.js`: `#afterScroll` returns when the view document is gone (late debounced scroll after teardown).
+- `pdf.js`: pages are rasterised at up to 2x the device pixel ratio and publish `--geodo-pixel-ratio`, so CSS zoom of a page stays sharp.

@@ -38,8 +38,10 @@ export function Sheet({ open, title, onClose, side = "bottom", children }: Sheet
       {open && (
         <div
           className={cn(
-            "flex max-h-[inherit] flex-col gap-4 overflow-y-auto border border-line bg-surface p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]",
-            side === "bottom" ? "mx-auto max-w-xl rounded-t-card" : "h-full",
+            "flex max-h-[inherit] flex-col gap-4 overflow-y-auto border border-line bg-surface p-5 pb-[calc(1.25rem+var(--inset-bottom))]",
+            side === "bottom" && "mx-auto max-w-xl rounded-t-card",
+            side === "left" && "h-full pt-[calc(1.25rem+var(--inset-top))] pl-[calc(1.25rem+var(--inset-left))]",
+            side === "right" && "h-full pt-[calc(1.25rem+var(--inset-top))] pr-[calc(1.25rem+var(--inset-right))]",
           )}
         >
           <div className="flex items-center justify-between gap-3">

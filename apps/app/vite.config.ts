@@ -44,7 +44,7 @@ export default defineConfig({
         name: "Geodo",
         short_name: "Geodo",
         description: "Read, learn, crystallize.",
-        theme_color: "#0FA3A3",
+        theme_color: "#FBF7F0",
         background_color: "#FBF7F0",
         display: "standalone",
         start_url: "/",

@@ -3,6 +3,7 @@ import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "re
 import type { FoliateLocation, View } from "../vendor/foliate-js/view.js";
 import { asBookFile } from "./metadata";
 import { applyPdfAssetBase } from "./pdf-assets";
+import { createZoomController, type ZoomController } from "./zoom";
 import type {
   BookFormat,
   Highlight,
@@ -24,7 +25,7 @@ export const HIGHLIGHT_COLORS: Record<HighlightColor, string> = {
   yellow: "#FFE066",
   teal: "#0FA3A3",
   amber: "#FFB020",
-  coral: "#FF6B5B",
+  coral: "#EF5A6F",
 };
 
 const THEMES: Record<ReaderSettings["theme"], { bg: string; fg: string; link: string; dark: boolean }> = {
@@ -102,8 +103,20 @@ const parsePdfRange = (value: string): { page: number; rects: Rect[] } | undefin
 };
 
 const pdfZoom = (doc: Document): number => {
-  const factor = parseFloat(doc.documentElement.style.getPropertyValue("--scale-factor"));
-  return (Number.isFinite(factor) && factor > 0 ? factor : 1) / (globalThis.devicePixelRatio || 1);
+  const style = doc.documentElement.style;
+  const factor = parseFloat(style.getPropertyValue("--scale-factor"));
+  const ratio = parseFloat(style.getPropertyValue("--geodo-pixel-ratio"));
+  return (Number.isFinite(factor) && factor > 0 ? factor : 1) / (Number.isFinite(ratio) && ratio > 0 ? ratio : globalThis.devicePixelRatio || 1);
+};
+
+const clearDocSelection = (doc: Document | null | undefined) => {
+  try {
+    doc?.getSelection()?.removeAllRanges();
+    const active = doc?.activeElement;
+    if (active instanceof HTMLElement && active !== doc?.body) active.blur();
+  } catch {
+    // the document may already be detached
+  }
 };
 
 const fontFaceCss = (): string => {
@@ -158,6 +171,16 @@ export const Reader = forwardRef<ReaderHandle, ReaderProps>(function Reader(prop
       async prev() {
         await viewRef.current?.goLeft();
       },
+      clearSelection() {
+        const view = viewRef.current;
+        if (!view) return;
+        try {
+          for (const c of view.renderer.getContents()) clearDocSelection(c.doc);
+        } catch {
+          // renderer not ready
+        }
+        clearDocSelection(document);
+      },
     }),
     [],
   );
@@ -206,6 +229,8 @@ export const Reader = forwardRef<ReaderHandle, ReaderProps>(function Reader(prop
     let pendingLocation: ReaderLocation | null = null;
     const selectionTimers = new Set<ReturnType<typeof setTimeout>>();
     const paged = isPaged(format);
+    const zoom: ZoomController | null = paged ? createZoomController(host, () => view) : null;
+    const pageLocked = () => !!zoom && (zoom.isZoomed() || zoom.gestureRecent());
 
     const flushRelocate = () => {
       if (relocateTimer) clearTimeout(relocateTimer);
@@ -229,6 +254,7 @@ export const Reader = forwardRef<ReaderHandle, ReaderProps>(function Reader(prop
     };
 
     const onRelocate = (e: Event) => {
+      zoom?.reset();
       const d = (e as CustomEvent<FoliateLocation>).detail;
       let loc: ReaderLocation;
       if (paged) {
@@ -270,15 +296,29 @@ export const Reader = forwardRef<ReaderHandle, ReaderProps>(function Reader(prop
       const contents = view.renderer.getContents().find((c) => c.doc === doc);
       if (contents?.overlayer?.hitTest(e)[0]) return;
       const frame = doc.defaultView?.frameElement;
-      const hostRect = view.getBoundingClientRect();
+      const hostRect = host.getBoundingClientRect();
       if (!frame || !hostRect.width) return;
-      const x = (frame.getBoundingClientRect().left + e.clientX - hostRect.left) / hostRect.width;
+      const left = frame.getBoundingClientRect().left;
+      const x = (left + e.clientX - hostRect.left) / hostRect.width;
+      if (zoom) {
+        if (zoom.gestureRecent()) return;
+        const k = frame.clientWidth ? frame.getBoundingClientRect().width / frame.clientWidth : 1;
+        const top = frame.getBoundingClientRect().top;
+        zoom.tap({ x: left - hostRect.left + e.clientX * k, y: top - hostRect.top + e.clientY * k }, () => turnPage(x));
+        return;
+      }
+      turnPage(x);
+    };
+
+    const turnPage = (x: number) => {
+      if (!view) return;
       if (x < 1 / 3) void view.goLeft();
       else if (x > 2 / 3) void view.goRight();
     };
 
     const attachDoc = (doc: Document, index: number) => {
       doc.addEventListener("keydown", (e) => handleKey(e));
+      if (zoom) zoom.bindDoc(doc, doc.defaultView?.frameElement as HTMLElement | null);
       const hitHighlight = (e: MouseEvent): boolean => {
         if (!paged) return false;
         const hit = pdfHit(doc, index, e);
@@ -333,7 +373,7 @@ export const Reader = forwardRef<ReaderHandle, ReaderProps>(function Reader(prop
           "touchend",
           (e) => {
             const t = e.changedTouches[0];
-            if (!t || !view) return;
+            if (!t || !view || pageLocked()) return;
             const dx = t.clientX - startX;
             const dy = t.clientY - startY;
             if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) {
@@ -470,14 +510,18 @@ export const Reader = forwardRef<ReaderHandle, ReaderProps>(function Reader(prop
         });
         // taps in the page margins land on the view itself rather than inside the iframe
         let hostDown: { x: number; y: number; t: number; id: number } | null = null;
-        const goByX = (clientX: number) => {
+        const goByX = (clientX: number, clientY: number) => {
           if (!view) return;
           if (!paged && view.renderer.getAttribute("flow") === "scrolled") return;
-          const r = view.getBoundingClientRect();
+          const r = host.getBoundingClientRect();
           if (!r.width) return;
           const x = (clientX - r.left) / r.width;
-          if (x < 1 / 3) void view.goLeft();
-          else if (x > 2 / 3) void view.goRight();
+          if (zoom) {
+            if (zoom.gestureRecent()) return;
+            zoom.tap({ x: clientX - r.left, y: clientY - r.top }, () => turnPage(x));
+            return;
+          }
+          turnPage(x);
         };
         view.addEventListener("pointerdown", (e) => {
           hostDown = e.isPrimary ? { x: e.clientX, y: e.clientY, t: e.timeStamp, id: e.pointerId } : null;
@@ -487,14 +531,15 @@ export const Reader = forwardRef<ReaderHandle, ReaderProps>(function Reader(prop
           hostDown = null;
           if (e.pointerType === "mouse" || !start || start.id !== e.pointerId) return;
           if (Math.hypot(e.clientX - start.x, e.clientY - start.y) > TAP_SLOP_PX || e.timeStamp - start.t > TAP_MAX_MS) return;
-          goByX(e.clientX);
+          goByX(e.clientX, e.clientY);
         });
         view.addEventListener("click", (e) => {
           const pt = (e as PointerEvent).pointerType;
           if (pt && pt !== "mouse") return;
-          goByX(e.clientX);
+          goByX(e.clientX, e.clientY);
         });
         host.append(view);
+        zoom?.bindElement(view);
         viewRef.current = view;
 
         if (format === "pdf") await applyPdfAssetBase();
@@ -522,9 +567,13 @@ export const Reader = forwardRef<ReaderHandle, ReaderProps>(function Reader(prop
     };
     void run();
     window.addEventListener("keydown", handleKey);
+    const onResize = () => zoom?.reset();
+    window.addEventListener("resize", onResize);
 
     return () => {
       window.removeEventListener("keydown", handleKey);
+      window.removeEventListener("resize", onResize);
+      zoom?.dispose();
       cancelled = true;
       flushRelocate();
       selectionTimers.forEach(clearTimeout);
@@ -590,7 +639,7 @@ export const Reader = forwardRef<ReaderHandle, ReaderProps>(function Reader(prop
       ref={hostRef}
       tabIndex={-1}
       data-geodo-reader=""
-      style={{ width: "100%", height: "100%", outline: "none", background: THEMES[settings.theme].bg }}
+      style={{ width: "100%", height: "100%", overflow: "hidden", outline: "none", background: THEMES[settings.theme].bg }}
     />
   );
 });

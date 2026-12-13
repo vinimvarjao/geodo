@@ -14,11 +14,20 @@ const assetBase = {
 }
 export const setPdfAssetBase = base => Object.assign(assetBase, base)
 
+// Pages are rasterised at a multiple of the screen resolution so that
+// zooming into them with a CSS transform stays sharp.
+const OVERSAMPLE = 2
+const MAX_CANVAS_PIXELS = 24e6
+
 const render = async (page, doc, zoom) => {
-    const scale = zoom * devicePixelRatio
-    doc.documentElement.style.transform = `scale(${1 / devicePixelRatio})`
+    const base = page.getViewport({ scale: zoom * devicePixelRatio })
+    const oversample = Math.max(1, Math.min(OVERSAMPLE, Math.sqrt(MAX_CANVAS_PIXELS / (base.width * base.height))))
+    const pixelRatio = devicePixelRatio * oversample
+    const scale = zoom * pixelRatio
+    doc.documentElement.style.transform = `scale(${1 / pixelRatio})`
     doc.documentElement.style.transformOrigin = 'top left'
     doc.documentElement.style.setProperty('--scale-factor', scale)
+    doc.documentElement.style.setProperty('--geodo-pixel-ratio', pixelRatio)
     const viewport = page.getViewport({ scale })
 
     // the canvas must be in the `PDFDocument`'s `ownerDocument`

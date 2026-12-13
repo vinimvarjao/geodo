@@ -10,6 +10,15 @@
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 @custom-variant sepia (&:where([data-theme="sepia"], [data-theme="sepia"] *));
 
+:root {
+  /* env() covers iOS and Android WebView >= 140 with viewport-fit=cover;
+     Capacitor's SystemBars plugin injects --safe-area-inset-* as the fallback. */
+  --inset-top: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px));
+  --inset-right: max(env(safe-area-inset-right, 0px), var(--safe-area-inset-right, 0px));
+  --inset-bottom: max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px));
+  --inset-left: max(env(safe-area-inset-left, 0px), var(--safe-area-inset-left, 0px));
+}
+
 :root,
 [data-theme="light"] {
   color-scheme: light;

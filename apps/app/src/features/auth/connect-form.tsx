@@ -1,10 +1,22 @@
 import { useTranslation } from "@geodo/i18n";
 import { Button } from "@geodo/ui";
-import { useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent, type InputHTMLAttributes } from "react";
 import { connect, detectServer, isBadCredentials, type ServerMode } from "./auth-service";
 import { getServerUrl, normalizeServerUrl } from "./session";
 
 const inputClass = "min-h-touch rounded-lg border border-line bg-bg px-3 font-normal text-fg";
+
+function Field({ label, ...props }: { label: string } & InputHTMLAttributes<HTMLInputElement>) {
+  const id = useId();
+  return (
+    <div className="flex flex-col gap-1">
+      <label htmlFor={id} className="font-semibold">
+        {label}
+      </label>
+      <input id={id} {...props} className={inputClass} />
+    </div>
+  );
+}
 
 type Step = { name: "url" } | { name: "credentials"; baseUrl: string; mode: ServerMode };
 
@@ -61,10 +73,7 @@ export function ConnectForm() {
       <form onSubmit={(e) => void checkServer(e)} className="flex flex-col gap-3" noValidate>
         <h3 className="m-0 text-lg font-bold">{t("sync.connectTitle")}</h3>
         <p className="m-0 text-muted">{t("sync.localOnly")}</p>
-        <label className="flex flex-col gap-1 font-semibold">
-          {t("sync.serverUrl")}
-          <input type="url" inputMode="url" autoComplete="url" value={url} onChange={(e) => setUrl(e.target.value)} className={inputClass} />
-        </label>
+        <Field label={t("sync.serverUrl")} type="url" inputMode="url" autoComplete="url" value={url} onChange={(e) => setUrl(e.target.value)} />
         {errorBox}
         <Button type="submit" disabled={busy}>
           {busy ? t("sync.checking") : t("sync.continue")}
@@ -78,20 +87,16 @@ export function ConnectForm() {
     <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-3" noValidate>
       <h3 className="m-0 text-lg font-bold">{setup ? t("sync.setupTitle") : t("sync.loginTitle")}</h3>
       <p className="m-0 text-sm text-muted">{setup ? t("sync.setupBody") : t("sync.server", { url: step.baseUrl })}</p>
-      <label className="flex flex-col gap-1 font-semibold">
-        {t("sync.email")}
-        <input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} className={inputClass} />
-      </label>
-      <label className="flex flex-col gap-1 font-semibold">
-        {t("sync.password")}
-        <input type="password" autoComplete={setup ? "new-password" : "current-password"} required value={password} onChange={(e) => setPassword(e.target.value)} className={inputClass} />
-      </label>
-      {setup && (
-        <label className="flex flex-col gap-1 font-semibold">
-          {t("sync.confirmPassword")}
-          <input type="password" autoComplete="new-password" required value={confirm} onChange={(e) => setConfirm(e.target.value)} className={inputClass} />
-        </label>
-      )}
+      <Field label={t("sync.email")} type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+      <Field
+        label={t("sync.password")}
+        type="password"
+        autoComplete={setup ? "new-password" : "current-password"}
+        required
+        value={password}
+        onChange={(e) => setPassword(e.target.value)}
+      />
+      {setup && <Field label={t("sync.confirmPassword")} type="password" autoComplete="new-password" required value={confirm} onChange={(e) => setConfirm(e.target.value)} />}
       {errorBox}
       <div className="flex flex-wrap justify-between gap-2">
         <Button type="button" variant="ghost" onClick={() => { setStep({ name: "url" }); setError(undefined); }}>

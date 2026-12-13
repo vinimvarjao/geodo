@@ -23,7 +23,7 @@ export function UpdateToast() {
   return (
     <div
       role="status"
-      className="fixed inset-x-4 bottom-28 z-20 mx-auto flex max-w-md items-center gap-3 rounded-2xl border border-line bg-surface p-3 ps-4 shadow-lg md:bottom-6 md:start-auto md:end-6 md:mx-0"
+      className="fixed inset-x-4 bottom-[calc(7rem+var(--inset-bottom))] z-20 mx-auto flex max-w-md items-center gap-3 rounded-2xl border border-line bg-surface p-3 ps-4 shadow-lg md:bottom-[calc(1.5rem+var(--inset-bottom))] md:start-auto md:end-6 md:mx-0"
     >
       <span className="flex-1 text-sm font-semibold">{t("pwa.updateAvailable")}</span>
       <Button onClick={() => void updateServiceWorker(true)}>{t("pwa.update")}</Button>

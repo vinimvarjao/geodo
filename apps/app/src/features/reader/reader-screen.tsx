@@ -1,6 +1,7 @@
 import { useTranslation } from "@geodo/i18n";
 import { Button, cn } from "@geodo/ui";
 import {
+  HIGHLIGHT_COLORS,
   Reader,
   type Highlight,
   type HighlightColor,
@@ -25,15 +26,11 @@ import { downloadBook } from "../sync/sync-service";
 import { loadReaderSettings, saveReaderSettings } from "../../data/reader-settings";
 import type { Annotation, Book } from "../../data/types";
 import { SettingsSheet } from "./settings-sheet";
+import { useTheme } from "../../lib/theme";
+import { applySystemBars } from "../../lib/system-bars";
 import { useReadingTime } from "./use-reading-time";
 
 const COLORS: HighlightColor[] = ["yellow", "teal", "amber", "coral"];
-const COLOR_CLASS: Record<HighlightColor, string> = {
-  yellow: "bg-yellow-300",
-  teal: "bg-teal-400",
-  amber: "bg-amber-500",
-  coral: "bg-orange-400",
-};
 const SAVE_DEBOUNCE_MS = 800;
 const THEME_CLASS: Record<ReaderSettings["theme"], string> = {
   light: "bg-[#fbf7f0] text-[#2b2622]",
@@ -60,7 +57,10 @@ function ColorDots({ onPick, current, labelKey }: { onPick: (c: HighlightColor) 
           onClick={() => onPick(c)}
           className="grid min-h-touch min-w-touch place-items-center rounded-full"
         >
-          <span className={cn("size-8 rounded-full border-2 border-white shadow", COLOR_CLASS[c], current === c && "ring-2 ring-fg")} />
+          <span
+            style={{ backgroundColor: HIGHLIGHT_COLORS[c] }}
+            className={cn("size-8 rounded-full border-2 border-fg/70 shadow", current === c && "ring-2 ring-fg ring-offset-2 ring-offset-surface")}
+          />
         </button>
       ))}
     </>
@@ -86,6 +86,12 @@ export function ReaderScreen() {
   /** The first relocate after opening only restores the saved spot; it is not reading. */
   const restored = useRef(false);
   const markActivity = useReadingTime(bookId);
+  const { resolved: appTheme } = useTheme();
+  const readerTheme = settings.theme;
+  useEffect(() => {
+    applySystemBars(readerTheme);
+    return () => applySystemBars(appTheme);
+  }, [readerTheme, appTheme]);
 
   useEffect(() => {
     if (!bookId) return;
@@ -162,6 +168,7 @@ export function ReaderScreen() {
     await addAnnotation({ bookId, cfiRange: sel.cfiRange, text: sel.text, color, note });
     setSelection(undefined);
     setNoteDraft(undefined);
+    readerRef.current?.clearSelection();
   }
 
   if (state.status !== "ready") {
@@ -212,7 +219,7 @@ export function ReaderScreen() {
 
   return (
     <div className={cn("fixed inset-0 flex flex-col", THEME_CLASS[settings.theme])}>
-      <header className="flex items-center gap-1 border-b border-black/10 px-2 pt-[env(safe-area-inset-top)]">
+      <header className="flex items-center gap-1 border-b border-black/10 pt-(--inset-top) pr-[calc(0.5rem+var(--inset-right))] pl-[calc(0.5rem+var(--inset-left))]">
         <Link to="/library" aria-label={t("reader.back")} className={iconBtn}>
           <ArrowLeft size={24} aria-hidden="true" />
         </Link>
@@ -296,7 +303,7 @@ export function ReaderScreen() {
         )}
       </main>
 
-      <footer className="flex items-center justify-between gap-3 border-t border-black/10 px-4 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] text-sm">
+      <footer className="flex items-center justify-between gap-3 border-t border-black/10 pt-2 pr-[calc(1rem+var(--inset-right))] pb-[calc(0.5rem+var(--inset-bottom))] pl-[calc(1rem+var(--inset-left))] text-sm">
         <span className="min-w-0 flex-1 truncate">{location?.chapter ?? ""}</span>
         <div
           role="progressbar"
@@ -332,7 +339,11 @@ export function ReaderScreen() {
                     className="flex min-h-touch flex-1 flex-col gap-1 rounded-lg border border-line p-3 text-start hover:bg-sunken"
                   >
                     <span className="flex items-start gap-2">
-                      <span aria-hidden="true" className={cn("mt-1 size-3 shrink-0 rounded-full", COLOR_CLASS[a.color])} />
+                      <span
+                        aria-hidden="true"
+                        style={{ backgroundColor: HIGHLIGHT_COLORS[a.color] }}
+                        className="mt-1 size-3 shrink-0 rounded-full border border-fg/70"
+                      />
                       <span className="line-clamp-3">{a.text}</span>
                     </span>
                     {a.note && <span className="text-sm text-muted">{a.note}</span>}

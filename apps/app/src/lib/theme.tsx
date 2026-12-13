@@ -1,10 +1,10 @@
+import { applySystemBars } from "./system-bars";
 import { createContext, use, useEffect, useMemo, useState, type ReactNode } from "react";
 
 export type ThemePreference = "system" | "light" | "dark" | "sepia";
 export type ResolvedTheme = "light" | "dark" | "sepia";
 
 const STORAGE_KEY = "geodo.theme";
-const themeColors: Record<ResolvedTheme, string> = { light: "#0FA3A3", dark: "#161B26", sepia: "#F1E4C8" };
 
 interface ThemeContextValue {
   preference: ThemePreference;
@@ -34,7 +34,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     document.documentElement.dataset.theme = resolved;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", themeColors[resolved]);
+    applySystemBars(resolved);
   }, [resolved]);
 
   const value = useMemo<ThemeContextValue>(

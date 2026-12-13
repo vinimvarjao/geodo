@@ -59,7 +59,7 @@ async function runOnce(): Promise<void> {
   const client = makeClient(baseUrl);
   const deviceId = getDeviceId();
   try {
-    await publishDeviceName(deviceId, describeDevice().deviceName);
+    await publishDeviceName(deviceId, (await describeDevice()).deviceName);
     const res = await syncCycle({ deviceId, sync: (req) => sendSync(client, baseUrl, token, req) });
     if (!res.ok) {
       if (res.error.status === 401) return await signOutLocally();
