@@ -1,40 +1,9 @@
 ---
-// Static "shining" Bolota, ported from apps/app/src/components/bolota.tsx.
-interface Props { size?: number; id?: string; label?: string }
-const { size = 160, id = "b", label = "" } = Astro.props;
-const SHELL = "#A39C90", BAND = "#B9B2A5", LINE = "#6F695F", SKIN = "#CDBBA3", INK = "#2B2622";
-const clip = `${id}-dome`;
+// Bolota as a self-contained animated SVG, generated from the app's drawing by apps/app/scripts/generate-site-bolota.mjs.
+interface Props { size?: number; pose?: "hero" | "head"; label?: string }
+const { size = 160, pose = "hero", label = "" } = Astro.props;
 ---
-<svg role={label ? "img" : undefined} aria-label={label || undefined} aria-hidden={label ? undefined : "true"} width={size} height={size} viewBox="0 0 160 160">
-  <defs>
-    <clipPath id={clip}><path d="M24 106A52 50 0 0 1 128 106Z" /></clipPath>
-    <filter id={`${id}-glow`} x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="9" /></filter>
-  </defs>
-  <ellipse cx="76" cy="52" rx="46" ry="34" fill="#3CC9C9" opacity=".62" filter={`url(#${id}-glow)`} />
-  <g transform="translate(76 70) scale(1.1) translate(-76 -70)">
-    <path d="M48 76l12-34 12 34z" fill="#0FA3A3" />
-    <path d="M66 78l16-48 16 48z" fill="#3CC9C9" />
-    <path d="M92 76l11-30 11 30z" fill="#FFB020" />
-    <path d="M82 30l-16 48h16z" fill="#fff" opacity=".4" />
-  </g>
-  <ellipse cx="76" cy="134" rx="52" ry="6" fill="#000" opacity=".12" />
-  <path d="M22 98l-14 8 16 4z" fill={SKIN} />
-  <ellipse cx="46" cy="124" rx="9" ry="6" fill={SKIN} />
-  <ellipse cx="98" cy="124" rx="9" ry="6" fill={SKIN} />
-  <path d="M26 100H122V110Q74 124 26 110Z" fill={SKIN} />
-  <path d="M24 106A52 50 0 0 1 128 106Z" fill={SHELL} />
-  <g clip-path={`url(#${clip})`}>
-    <path d="M44 40Q38 82 44 130H66Q60 82 66 40Z" fill={BAND} />
-    <path d="M86 40Q80 82 86 130H108Q102 82 108 40Z" fill={BAND} />
-    <path d="M44 40Q38 82 44 130M66 40Q60 82 66 130M86 40Q80 82 86 130M108 40Q102 82 108 130" fill="none" stroke={LINE} stroke-width="3" stroke-linecap="round" />
-  </g>
-  <path d="M24 106A52 50 0 0 1 128 106Z" fill="none" stroke={LINE} stroke-width="3" stroke-linejoin="round" />
-  <path d="M114 96Q124 88 134 96L154 110L136 116Q122 122 112 114Z" fill={SKIN} />
-  <path d="M118 90l3-14 10 11z" fill={SKIN} />
-  <path d="M121 87l1.5-7 5 5.5z" fill="#E7A9A0" />
-  <circle cx="154" cy="110" r="3.4" fill={INK} />
-  <circle cx="132" cy="103" r="4.2" fill={INK} />
-  <circle cx="133.4" cy="101.6" r="1.4" fill="#fff" />
-  <path d="M128 118q6 3 11 0" fill="none" stroke={INK} stroke-width="2.4" stroke-linecap="round" />
-  <path d="M24 33l2 5 5 2-5 2-2 5-2-5-5-2 5-2z M128 27l2 5 5 2-5 2-2 5-2-5-5-2 5-2z M146 63l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#FFB020" />
-</svg>
+<img class:list={["bolota", pose]} src={`/bolota/${pose}.svg`} width={size} height={size} alt={label} />
+<style>
+  .head { border-radius: 50%; }
+</style>

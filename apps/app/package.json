@@ -1,6 +1,6 @@
 {
   "name": "@geodo/app",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "private": true,
   "license": "GPL-3.0-or-later",
   "type": "module",
@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run --passWithNoTests",
     "preview": "vite preview",
-    "icons": "node scripts/generate-icons.mjs"
+    "icons": "node scripts/generate-icons.mjs",
+    "site-bolota": "node scripts/generate-site-bolota.mjs"
   },
   "dependencies": {
     "@capacitor-community/speech-recognition": "^8.0.0",

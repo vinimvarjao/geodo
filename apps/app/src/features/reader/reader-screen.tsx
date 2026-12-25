@@ -14,6 +14,7 @@ import {
 import { ArrowLeft, Highlighter, List, NotePencil, SlidersHorizontal, Trash } from "@phosphor-icons/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
+import { Bolota } from "../../components/bolota";
 import { Sheet } from "../../components/sheet";
 import { addAnnotation, deleteAnnotation, updateAnnotation } from "../../data/annotations";
 import { getBookFile, savePosition, touchBookOpened } from "../../data/books";
@@ -178,6 +179,7 @@ export function ReaderScreen() {
           <p role="status">{t("common.loading")}</p>
         ) : state.status === "downloading" ? (
           <div className="flex w-64 flex-col items-center gap-3">
+            <Bolota state="sleeping" loop="bubbly" decorative />
             <p role="status">{t("sync.downloading", { percent: state.percent })}</p>
             <progress className="w-full" max={100} value={state.percent} aria-label={t("sync.downloading", { percent: state.percent })} />
           </div>

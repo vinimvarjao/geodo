@@ -139,7 +139,7 @@ export function ReviewScreen() {
       <section className="flex flex-col gap-5">
         <h1 className="text-3xl font-bold">{t("review.doneTitle")}</h1>
         <Card className="flex flex-col items-center gap-3 text-center" role="status">
-          <Bolota state="shining" shine={summary?.shine ?? 1} />
+          <Bolota state="shining" shine={summary?.shine ?? 1} scene="cheer" playful />
           <p className="m-0 text-lg font-semibold">{t("review.doneCount", { count: reviewed })}</p>
           <p className="m-0 text-2xl font-bold text-action">{t("review.doneXp", { xp: summary?.xp ?? 0 })}</p>
           <p className="m-0 text-muted">{t("review.doneShine", { percent: Math.round((summary?.shine ?? 0) * 100) })}</p>

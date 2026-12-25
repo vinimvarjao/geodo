@@ -2,8 +2,9 @@ import { localDay, type GeodoEvent, type Mood, type TodayStatus } from "@geodo/c
 import { useTranslation } from "@geodo/i18n";
 import { buttonVariants, Card, CardTitle, ProgressRing } from "@geodo/ui";
 import { CheckCircleIcon, CircleIcon, DiamondIcon, ShieldIcon } from "@phosphor-icons/react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { Bolota, type BolotaState } from "../../components/bolota";
+import { Bolota, type BolotaScene, type BolotaState } from "../../components/bolota";
 import { bookProgressMap } from "../../data/books";
 import { countDueCards, currentShine, listCards } from "../../data/cards";
 import { db } from "../../data/db";
@@ -23,6 +24,9 @@ const moodToBolota: Record<Mood, BolotaState> = {
   curled: "curled",
   sleeping: "sleeping",
 };
+/** How Bolota greets the user, once each time the app is opened. */
+const GREETING: Partial<Record<Mood, BolotaScene>> = { open: "wake", shining: "cheer", sleeping: "sleep" };
+let greeted = false;
 
 interface TodayProgress {
   minutes: number;
@@ -94,6 +98,13 @@ export function TodayScreen() {
   const snapshot = useGeodoState();
   const state = snapshot?.state;
   const data = useLive(loadToday);
+  const [greeting, setGreeting] = useState<BolotaScene>();
+  const mood = state?.mood;
+  useEffect(() => {
+    if (!mood || greeted) return;
+    greeted = true;
+    setGreeting(GREETING[mood]);
+  }, [mood]);
   const maxFreezes = snapshot?.settings.maxFreezes ?? 2;
   const progress = snapshot ? summarizeToday(snapshot.events, snapshot.settings.timezone ?? "UTC", snapshot.now) : undefined;
   const minutes = progress?.minutes ?? 0;
@@ -119,7 +130,11 @@ export function TodayScreen() {
     <section className="flex flex-col gap-5">
       <h1 className="text-3xl font-bold">{t("today.title")}</h1>
       <Card className="flex flex-col items-center gap-3 text-center">
-        <Bolota state={state ? moodToBolota[state.mood] : "open"} shine={data?.hasCards ? data.shine : undefined} />
+        {mood ? (
+          <Bolota state={moodToBolota[mood]} shine={data?.hasCards ? data.shine : undefined} scene={greeting} playful />
+        ) : (
+          <div className="size-40" />
+        )}
         <p className="m-0 text-lg font-semibold" aria-live="polite">
           {state ? headline : t("today.subtitle")}
         </p>

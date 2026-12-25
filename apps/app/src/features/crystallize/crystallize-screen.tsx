@@ -2,7 +2,7 @@ import { localDay } from "@geodo/core";
 import { resolveLocale, useTranslation } from "@geodo/i18n";
 import { Button, Card } from "@geodo/ui";
 import { MicrophoneIcon, StopIcon } from "@phosphor-icons/react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 import { Bolota } from "../../components/bolota";
 import { db } from "../../data/db";
@@ -47,6 +47,35 @@ async function loadSources() {
 
 function xpTotal(now: number): Promise<number> {
   return loadGeodoState(now).then((s) => s.state.totalXp);
+}
+
+/** Bolota keeps company while a crystal takes shape: it listens, writes along and lights up as words arrive. */
+function Companion({ words, listening }: { words: number; listening: boolean }) {
+  const [typing, setTyping] = useState<"busy" | "pausing" | null>(null);
+  const seen = useRef(words);
+  useEffect(() => {
+    if (seen.current === words) return;
+    seen.current = words;
+    setTyping("busy");
+    const pause = setTimeout(() => setTyping("pausing"), 500);
+    const end = setTimeout(() => setTyping(null), 3000);
+    return () => {
+      clearTimeout(pause);
+      clearTimeout(end);
+    };
+  }, [words]);
+  return (
+    <Bolota
+      state={listening ? "listen" : typing ? "write" : "open"}
+      loop={!listening && typing === "busy" ? "scribble" : undefined}
+      shine={0.2 + 0.8 * Math.min(1, words / FULL_WORDS)}
+      scene={words >= FULL_WORDS ? "cheer" : undefined}
+      size={128}
+      className="self-center"
+      playful
+      decorative
+    />
+  );
 }
 
 export function CrystallizeScreen() {
@@ -142,9 +171,7 @@ export function CrystallizeScreen() {
 
       {gainedXp !== null ? (
         <Card className="relative flex flex-col items-center gap-3 overflow-hidden pt-12 text-center" role="status">
-          <div className="motion-safe:animate-bounce">
-            <Bolota state="shining" />
-          </div>
+          <Bolota state="shining" scene="cheer" playful />
           <span aria-hidden="true" className="absolute left-8 top-12 size-3 rounded-full bg-accent motion-safe:animate-ping" />
           <span aria-hidden="true" className="absolute right-10 top-16 size-2 rounded-full bg-accent motion-safe:animate-ping" />
           <span aria-hidden="true" className="absolute bottom-16 right-8 size-3 rounded-full bg-accent motion-safe:animate-ping" />
@@ -228,6 +255,8 @@ export function CrystallizeScreen() {
               </label>
             ))}
           </fieldset>
+
+          <Companion words={words} listening={speech.listening} />
 
           <div className="flex flex-col gap-2">
             <label htmlFor="cr-text" className="font-semibold">
