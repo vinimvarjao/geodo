@@ -21,9 +21,9 @@ Reminders are an Android feature; in the browser you can only adjust their prefe
 
 ## Your first loop
 
-1. **Read.** In **Library**, tap **Add books** and pick EPUB, MOBI, AZW3, PDF or CBZ files. Open one, select text to highlight it or add a note.
+1. **Read.** In **Library**, tap **+** (Add books) and pick EPUB, MOBI, AZW3, PDF or CBZ files. Open one, select text to highlight it or add a note.
 2. **Crystallize.** Tap the center **Crystallize** button, choose what you read and write or speak what you remember (or explain it as if to a 12-year-old).
-3. **Polish with your own AI.** Use the [connector](mcp.md) in Claude, or tap **Crystallize with Claude/ChatGPT**, copy the prompt and paste the reply back with **Paste reply**. The crystal and its flashcards appear in the app.
+3. **Polish with your own AI.** Use the [connector](mcp.md) in Claude, or tap **Crystallize with Claude** (ChatGPT is in the **⋯** menu), copy the prompt and paste the reply back with **Paste reply**. The crystal and its flashcards appear in the app.
 4. **Review.** Cards show up in **Review** when they are due (FSRS spaced repetition).
 
 ## Sync across devices (optional)

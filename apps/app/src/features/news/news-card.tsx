@@ -111,7 +111,6 @@ export function NewsCard({
                 {item.title}
               </Link>
             </h3>
-            {!isVideo && item.summary && <p className="m-0 line-clamp-2 text-sm text-muted">{item.summary}</p>}
             <div className="flex min-h-7 flex-wrap items-center gap-1.5 pr-11">
               {item.topic && (
                 <span className="inline-flex items-center rounded-full bg-action-soft px-2 py-0.5 text-xs font-semibold text-on-action-soft">

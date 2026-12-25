@@ -2,7 +2,7 @@ import type { NewsCatalogEntry, NewsPreferences, NewsSource, NewsTopic } from "@
 import { NEWS_TOPICS } from "@geodo/client";
 import { resolveLocale, useTranslation } from "@geodo/i18n";
 import { Button, cn } from "@geodo/ui";
-import { ArrowClockwise, Plus, Trash, WarningCircle } from "@phosphor-icons/react";
+import { ArrowClockwise, CaretDown, Plus, Trash, WarningCircle } from "@phosphor-icons/react";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { SettingsGroup, SubpageHeader } from "../../components/settings";
 import { Segmented } from "../../components/segmented";
@@ -51,62 +51,67 @@ function SourceRow({
 }) {
   const { t, i18n } = useTranslation();
   const locale = resolveLocale(i18n.resolvedLanguage);
+  const [open, setOpen] = useState(false);
+  const details = `source-${source.id}`;
   return (
-    <li className="flex flex-col gap-3 px-4 py-3">
+    <li className="flex flex-col gap-3 px-4 py-2">
       <div className="flex items-center gap-3">
-        <div className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate font-semibold">{source.name}</span>
-          <span className="flex flex-wrap items-center gap-x-2 text-sm text-muted">
-            <span>{t(`news.sourcesScreen.kind.${source.kind}`)}</span>
-            <span aria-hidden="true">·</span>
-            <span>{t("news.sourcesScreen.items", { count: source.itemCount })}</span>
-            {source.paywall && (
-              <>
-                <span aria-hidden="true">·</span>
-                <span>{t("news.sourcesScreen.paywall")}</span>
-              </>
+        <button type="button" aria-expanded={open} aria-controls={details} onClick={() => setOpen((v) => !v)} className="flex min-h-12 min-w-0 flex-1 items-center gap-2 text-left">
+          <CaretDown size={18} weight="bold" aria-hidden="true" className={cn("shrink-0 text-muted transition-transform motion-reduce:transition-none", open && "rotate-180")} />
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="truncate font-semibold">{source.name}</span>
+            {source.lastError && (
+              <span className="flex items-center gap-1 text-sm text-danger">
+                <WarningCircle size={16} className="shrink-0" aria-hidden="true" />
+                {t("news.sourcesScreen.fetchFailed")}
+              </span>
             )}
           </span>
-        </div>
+        </button>
         <Switch checked={source.enabled} label={`${t("news.sourcesScreen.enabled")}: ${source.name}`} onChange={(enabled) => onPatch({ enabled })} />
       </div>
 
-      <div className="flex flex-col gap-1.5">
-        <span className="text-sm font-semibold">{t("news.sourcesScreen.lean")}</span>
-        <LeanPicker bias={source.bias} onChange={(bias) => onPatch({ bias })} label={`${t("news.sourcesScreen.lean")}: ${source.name}`} />
-        {source.biasNote && <span className="text-sm text-muted">{source.biasNote}</span>}
-      </div>
-
-      <div className="flex items-center gap-2">
-        <p className={cn("m-0 min-w-0 flex-1 text-sm", source.lastError ? "text-danger" : "text-muted")}>
-          {source.lastError ? (
-            <span className="inline-flex items-start gap-1">
-              <WarningCircle size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
-              {t("news.sourcesScreen.fetchError", { error: source.lastError })}
-            </span>
-          ) : source.lastFetchedAt ? (
-            t("news.sourcesScreen.lastFetch", { time: timeAgo(source.lastFetchedAt, now, locale) })
-          ) : (
-            t("news.sourcesScreen.neverFetched")
-          )}
+      <div id={details} hidden={!open} className="flex flex-col gap-3 pb-2">
+        <p className="m-0 text-sm text-muted">
+          {[t(`news.sourcesScreen.kind.${source.kind}`), t("news.sourcesScreen.items", { count: source.itemCount }), ...(source.paywall ? [t("news.sourcesScreen.paywall")] : [])].join(" · ")}
         </p>
-        <button
-          type="button"
-          onClick={onRefresh}
-          disabled={refreshing}
-          aria-label={`${t("news.sourcesScreen.refresh")}: ${source.name}`}
-          className="grid min-h-touch min-w-touch place-items-center rounded-full text-fg hover:bg-sunken disabled:opacity-50"
-        >
-          <ArrowClockwise size={22} aria-hidden="true" className={cn(refreshing && "motion-safe:animate-spin")} />
-        </button>
-        <button
-          type="button"
-          onClick={onRemove}
-          aria-label={`${t("news.sourcesScreen.remove")}: ${source.name}`}
-          className="grid min-h-touch min-w-touch place-items-center rounded-full text-danger hover:bg-sunken"
-        >
-          <Trash size={22} aria-hidden="true" />
-        </button>
+        <div className="flex flex-col gap-1.5">
+          <span className="text-sm font-semibold">{t("news.sourcesScreen.lean")}</span>
+          <LeanPicker bias={source.bias} onChange={(bias) => onPatch({ bias })} label={`${t("news.sourcesScreen.lean")}: ${source.name}`} />
+          {source.biasNote && <span className="text-sm text-muted">{source.biasNote}</span>}
+        </div>
+
+        <div className="flex items-center gap-2">
+          <p className={cn("m-0 min-w-0 flex-1 text-sm", source.lastError ? "text-danger" : "text-muted")}>
+            {source.lastError ? (
+              <span className="inline-flex items-start gap-1">
+                <WarningCircle size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
+                {t("news.sourcesScreen.fetchError", { error: source.lastError })}
+              </span>
+            ) : source.lastFetchedAt ? (
+              t("news.sourcesScreen.lastFetch", { time: timeAgo(source.lastFetchedAt, now, locale) })
+            ) : (
+              t("news.sourcesScreen.neverFetched")
+            )}
+          </p>
+          <button
+            type="button"
+            onClick={onRefresh}
+            disabled={refreshing}
+            aria-label={`${t("news.sourcesScreen.refresh")}: ${source.name}`}
+            className="grid min-h-touch min-w-touch place-items-center rounded-full text-fg hover:bg-sunken disabled:opacity-50"
+          >
+            <ArrowClockwise size={22} aria-hidden="true" className={cn(refreshing && "motion-safe:animate-spin")} />
+          </button>
+          <button
+            type="button"
+            onClick={onRemove}
+            aria-label={`${t("news.sourcesScreen.remove")}: ${source.name}`}
+            className="grid min-h-touch min-w-touch place-items-center rounded-full text-danger hover:bg-sunken"
+          >
+            <Trash size={22} aria-hidden="true" />
+          </button>
+        </div>
       </div>
     </li>
   );
@@ -300,7 +305,7 @@ function Preferences({ api }: { api: NewsApi }) {
           </div>
           <p className="m-0 text-sm text-muted">{t("news.prefs.varietyHelp")}</p>
         </div>
-        <p role="status" aria-live="polite" className="m-0 min-h-5 text-sm text-accent-text">
+        <p role="status" aria-live="polite" className={cn("m-0 text-sm text-accent-text", !status && "sr-only")}>
           {status}
         </p>
       </div>

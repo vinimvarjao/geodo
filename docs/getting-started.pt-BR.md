@@ -21,9 +21,9 @@ Os lembretes são um recurso do Android; no navegador você só ajusta as prefer
 
 ## Seu primeiro ciclo
 
-1. **Ler.** Em **Biblioteca**, toque em **Adicionar livros** e escolha arquivos EPUB, MOBI, AZW3, PDF ou CBZ. Abra um, selecione um trecho para destacar ou anotar.
+1. **Ler.** Em **Biblioteca**, toque em **+** (Adicionar livros) e escolha arquivos EPUB, MOBI, AZW3, PDF ou CBZ. Abra um, selecione um trecho para destacar ou anotar.
 2. **Cristalizar.** Toque no botão central **Cristalizar**, escolha o que você leu e escreva ou fale o que lembra (ou explique como se fosse para alguém de 12 anos).
-3. **Lapidar com a sua IA.** Use o [conector](mcp.pt-BR.md) no Claude, ou toque em **Cristalizar com Claude/ChatGPT**, copie o prompt e cole a resposta de volta em **Colar resposta**. O cristal e os cartões aparecem no app.
+3. **Lapidar com a sua IA.** Use o [conector](mcp.pt-BR.md) no Claude, ou toque em **Cristalizar com Claude** (o ChatGPT fica no menu **⋯**), copie o prompt e cole a resposta de volta em **Colar resposta**. O cristal e os cartões aparecem no app.
 4. **Revisar.** Os cartões aparecem em **Revisar** quando é hora (repetição espaçada FSRS).
 
 ## Sincronizar entre dispositivos (opcional)

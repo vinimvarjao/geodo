@@ -1,9 +1,10 @@
 import { useTranslation } from "@geodo/i18n";
 import { cn } from "@geodo/ui";
-import { BookOpen, CalendarCheck, Cards, Diamond, UserCircle } from "@phosphor-icons/react";
+import { BookOpen, CalendarCheck, Cards, UserCircle } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { NavLink } from "react-router";
 import { DueBadge } from "../features/review/due-badge";
+import { Geode } from "./geode";
 
 const slot = "flex min-h-16 flex-col items-center justify-start gap-1 pt-2 pb-1 text-xs font-semibold";
 
@@ -57,7 +58,7 @@ export function BottomNav() {
                       isActive && "outline-3 outline-offset-0 outline-accent",
                     )}
                   >
-                    <Diamond size={28} weight="fill" aria-hidden="true" />
+                    <Geode simple open regrow={isActive} className="size-10" />
                   </span>
                 </span>
                 <span className="max-w-full truncate">{t("nav.crystallize")}</span>

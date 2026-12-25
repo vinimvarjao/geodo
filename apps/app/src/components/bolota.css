@@ -5,6 +5,7 @@
   initial-value: 0.65;
 }
 .bolota {
+  will-change: transform; /* own layer: on a phone, repainting it with its neighbours costs a quarter of the frames */
   display: block;
   overflow: visible;
   transition: --k 0.8s ease;

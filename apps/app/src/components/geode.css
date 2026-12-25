@@ -1,0 +1,129 @@
+/* The geode: poses and motion for the SVG in geode-art.ts. */
+.geode {
+  display: block;
+  overflow: visible;
+  width: 100%;
+  height: 100%;
+}
+.geode g,
+.geode path {
+  transform-box: view-box;
+}
+.geode .crystal {
+  transform-origin: 0 0;
+  transform: scale(0);
+}
+.geode.open .crystal {
+  transform: scale(var(--k, 1));
+  transition: transform 0.75s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.geode:is(.pop, .regrow) .crystal {
+  animation: geode-grow 0.75s cubic-bezier(0.3, 1.6, 0.5, 1) calc(0.12s + var(--i) * 0.06s) backwards;
+}
+/* Optical centering: the open bowl is heavier at the bottom. */
+.geode.open .body {
+  transform: translateY(-4px);
+}
+.geode .rim,
+.geode .shard {
+  visibility: hidden;
+}
+.geode.open .rim {
+  visibility: visible;
+}
+.geode.open .closed {
+  visibility: hidden;
+}
+.geode .shard {
+  transform-origin: 50px 40px;
+}
+.geode.pop .shard {
+  animation: geode-shard 0.7s cubic-bezier(0.2, 0.7, 0.5, 1);
+}
+.geode .shard0 {
+  --x: -46px;
+  --r: -70deg;
+}
+.geode .shard1 {
+  --x: 4px;
+  --r: 25deg;
+}
+.geode .shard2 {
+  --x: 46px;
+  --r: 75deg;
+}
+.geode .stone {
+  transform-origin: 50px 95px;
+}
+.geode.pop .stone {
+  animation: geode-thump 0.6s ease-out;
+}
+.geode .halo {
+  opacity: 0;
+  transition: opacity 0.8s;
+}
+.geode.open .halo {
+  opacity: 0.45;
+}
+.geode.full .halo {
+  opacity: 1;
+}
+.geode .stars {
+  opacity: 0;
+  transition: opacity 0.4s 0.5s;
+}
+.geode.full .stars {
+  opacity: 1;
+}
+.geode .stars path {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: geode-star 2.4s ease-in-out infinite;
+}
+.geode .stars path:nth-child(2) {
+  animation-delay: -0.8s;
+}
+.geode .stars path:nth-child(3) {
+  animation-delay: -1.6s;
+}
+@keyframes geode-grow {
+  from {
+    transform: scale(0);
+  }
+}
+@keyframes geode-shard {
+  0%,
+  45% {
+    visibility: visible;
+    opacity: 1;
+  }
+  100% {
+    visibility: visible;
+    transform: translate(var(--x), -26px) rotate(var(--r)) scale(0.55);
+    opacity: 0;
+  }
+}
+@keyframes geode-thump {
+  0% {
+    transform: scale(1.12, 0.86);
+  }
+  40% {
+    transform: scale(0.95, 1.07);
+  }
+  70% {
+    transform: scale(1.03, 0.98);
+  }
+}
+@keyframes geode-star {
+  0%,
+  100% {
+    transform: scale(0.5);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .geode,
+  .geode * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

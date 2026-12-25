@@ -158,7 +158,7 @@ export function WeeklyScreen() {
       <h1 className="text-3xl font-bold">{t("weekly.title")}</h1>
       <div className="flex flex-col gap-1">
         <p className="m-0 text-sm text-muted">{t("weekly.progress", { current: step, total: STEPS })}</p>
-        <progress max={STEPS} value={step} aria-label={t("weekly.progress", { current: step, total: STEPS })} className="h-2 w-full" />
+        <progress max={STEPS} value={step} aria-label={t("weekly.progress", { current: step, total: STEPS })} className="w-full" />
       </div>
 
       <Card className="flex flex-col gap-4" aria-labelledby="wk-step">
@@ -172,7 +172,7 @@ export function WeeklyScreen() {
           ) : (
             <>
               <p className="m-0 text-muted">{t("weekly.s1.count", { count: crystals.length })}</p>
-              <ul className="m-0 flex flex-col gap-2 pl-5">
+              <ul className="m-0 flex list-disc flex-col gap-2 pl-5">
                 {crystals.map((r) => (
                   <li key={r.id}>{r.sourceTitle}</li>
                 ))}

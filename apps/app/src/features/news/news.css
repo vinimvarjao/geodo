@@ -33,6 +33,8 @@
   font-style: italic;
 }
 .news-prose ul, .news-prose ol { margin: 0 0 1.1em; padding-left: 1.4em; }
+.news-prose ul { list-style: disc; }
+.news-prose ol { list-style: decimal; }
 .news-prose li { margin-bottom: 0.35em; }
 .news-prose pre, .news-prose code { font-size: 0.9em; background: var(--surface-sunken); border-radius: 0.4rem; }
 .news-prose pre { padding: 0.8em; overflow-x: auto; }

@@ -15,10 +15,10 @@ const REQUEUE_MS = 20 * 60_000;
 const totalXp = async (now: number) => (await loadGeodoState(now)).state.totalXp;
 
 const buttons = [
-  { rating: 1, key: "review.again", tone: "bg-danger text-on-danger" },
-  { rating: 2, key: "review.hard", tone: "bg-action-soft text-on-action-soft" },
-  { rating: 3, key: "review.good", tone: "bg-action text-on-action" },
-  { rating: 4, key: "review.easy", tone: "bg-accent text-on-accent" },
+  { rating: 1, key: "review.again", tone: "bg-danger-soft text-danger" },
+  { rating: 2, key: "review.hard", tone: "bg-sunken text-fg" },
+  { rating: 3, key: "review.good", tone: "bg-action-soft text-on-action-soft" },
+  { rating: 4, key: "review.easy", tone: "bg-accent/20 text-accent-text" },
 ] as const;
 
 interface Summary {
@@ -244,7 +244,7 @@ export function ReviewScreen() {
           {t("review.show")}
         </Button>
       )}
-      <p className="m-0 text-center text-sm text-muted">{t("review.hint")}</p>
+      <p className="m-0 hidden text-center text-sm text-muted pointer-fine:block">{t("review.hint")}</p>
     </section>
   );
 }

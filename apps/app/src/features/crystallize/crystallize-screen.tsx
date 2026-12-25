@@ -1,6 +1,6 @@
 import { localDay } from "@geodo/core";
 import { resolveLocale, useTranslation } from "@geodo/i18n";
-import { Button, Card } from "@geodo/ui";
+import { Button, Card, cn } from "@geodo/ui";
 import { MicrophoneIcon, StopIcon } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
@@ -70,8 +70,8 @@ function Companion({ words, listening }: { words: number; listening: boolean }) 
       loop={!listening && typing === "busy" ? "scribble" : undefined}
       shine={0.2 + 0.8 * Math.min(1, words / FULL_WORDS)}
       scene={words >= FULL_WORDS ? "cheer" : undefined}
-      size={128}
-      className="self-center"
+      size={88}
+      className="-mb-2 mr-2 shrink-0"
       playful
       decorative
     />
@@ -143,6 +143,7 @@ export function CrystallizeScreen() {
       if (newsItem) sendSignal("crystallized", newsItem.id);
       const after = await xpTotal(at + 1);
       setGainedXp(Math.max(0, after - before));
+      window.scrollTo(0, 0);
       setText("");
       setUsedVoice(false);
       speech.reset();
@@ -184,8 +185,6 @@ export function CrystallizeScreen() {
         </Card>
       ) : (
         <Card className="flex flex-col gap-4">
-          <p className="m-0 text-muted">{t("crystallize.subtitle")}</p>
-
           <div className="flex flex-col gap-2">
             <label htmlFor="cr-source" className="font-semibold">
               {t("crystallize.source.label")}
@@ -245,72 +244,74 @@ export function CrystallizeScreen() {
 
           <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
             <legend className="mb-1 font-semibold">{t("crystallize.prompt.label")}</legend>
-            {PROMPTS.map((p) => (
-              <label key={p} className="flex min-h-touch cursor-pointer items-start gap-3 rounded-2xl border border-line p-3 has-[:checked]:border-action has-[:checked]:bg-action-soft">
-                <input type="radio" name="cr-prompt" value={p} checked={prompt === p} onChange={() => setPrompt(p)} className="mt-1 size-5" />
-                <span className="flex flex-col">
-                  <span className="font-semibold">{t(`crystallize.prompt.${p}`)}</span>
-                  <span className="text-sm text-muted">{t(`crystallize.prompt.${p}Hint`)}</span>
-                </span>
-              </label>
-            ))}
+            <div className="flex gap-1 rounded-2xl border border-line bg-sunken p-1">
+              {PROMPTS.map((p) => (
+                <label
+                  key={p}
+                  className="grid min-h-11 flex-1 cursor-pointer place-items-center rounded-xl px-2 text-sm font-semibold transition-colors has-[:checked]:bg-surface has-[:checked]:text-action has-[:checked]:shadow-sm has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-focus"
+                >
+                  <input type="radio" name="cr-prompt" value={p} checked={prompt === p} onChange={() => setPrompt(p)} aria-describedby="cr-prompt-hint" className="sr-only" />
+                  {t(`crystallize.prompt.${p}`)}
+                </label>
+              ))}
+            </div>
+            <p id="cr-prompt-hint" className="m-0 text-sm text-muted">
+              {t(`crystallize.prompt.${prompt}Hint`)}
+            </p>
           </fieldset>
 
-          <Companion words={words} listening={speech.listening} />
-
           <div className="flex flex-col gap-2">
-            <label htmlFor="cr-text" className="font-semibold">
-              {t("crystallize.editor.label")}
-            </label>
+            <div className="flex items-end justify-between gap-3">
+              <label htmlFor="cr-text" className="font-semibold">
+                {t("crystallize.editor.label")}
+              </label>
+              <Companion words={words} listening={speech.listening} />
+            </div>
             <textarea
               id="cr-text"
               ref={editorRef}
               value={text}
               onChange={(e) => setText(e.target.value)}
               placeholder={t("crystallize.editor.placeholder")}
-              rows={10}
-              className="min-h-56 w-full rounded-2xl border border-line bg-surface p-4 text-lg leading-relaxed"
+              rows={6}
+              className="min-h-44 w-full rounded-2xl border border-line bg-surface p-4 text-lg leading-relaxed"
             />
             {speech.interim && (
               <p className="m-0 rounded-2xl bg-sunken p-3 italic text-muted" aria-hidden="true">
                 {speech.interim}
               </p>
             )}
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="m-0 font-semibold">{t("crystallize.editor.words", { count: words })}</p>
-              <p className={`m-0 text-sm ${words >= FULL_WORDS ? "font-semibold text-accent-text" : "text-muted"}`}>
-                {words >= FULL_WORDS
-                  ? t("crystallize.editor.goalReached")
-                  : words > 0
-                    ? t("crystallize.editor.goal", { goal: FULL_WORDS })
-                    : t("crystallize.editor.goalMin")}
-              </p>
-            </div>
-            <progress max={FULL_WORDS} value={Math.min(words, FULL_WORDS)} aria-label={t("crystallize.editor.goal", { goal: FULL_WORDS })} className="h-2 w-full" />
-            {speech.supported ? (
-              <div className="flex flex-col gap-2">
-                <Button
-                  variant={speech.listening ? "danger" : "soft"}
-                  size="lg"
-                  aria-pressed={speech.listening}
-                  aria-label={micLabel}
-                  title={t("crystallize.mic.hold")}
-                  onClick={speech.toggle}
-                  className="self-start"
-                >
-                  {speech.listening ? <StopIcon size={24} weight="fill" aria-hidden="true" /> : <MicrophoneIcon size={24} weight="fill" aria-hidden="true" />}
-                  {micLabel}
-                </Button>
-                <p role="status" aria-live="polite" className="m-0 min-h-6 text-sm text-muted">
-                  {statusText}
+            <progress max={FULL_WORDS} value={Math.min(words, FULL_WORDS)} aria-label={t("crystallize.editor.goal", { goal: FULL_WORDS })} className="w-full" />
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0 text-sm">
+                <p className="m-0 font-semibold">{t("crystallize.editor.count", { count: words, goal: FULL_WORDS })}</p>
+                <p className={cn("m-0", words >= FULL_WORDS ? "font-semibold text-accent-text" : "text-muted")}>
+                  {words >= FULL_WORDS ? t("crystallize.editor.goalReached") : words === 0 ? t("crystallize.editor.goalMin") : null}
                 </p>
               </div>
+              {speech.supported && (
+                <Button
+                  variant={speech.listening ? "danger" : "soft"}
+                  aria-pressed={speech.listening}
+                  title={t("crystallize.mic.hold")}
+                  onClick={speech.toggle}
+                  className="shrink-0"
+                >
+                  {speech.listening ? <StopIcon size={22} weight="fill" aria-hidden="true" /> : <MicrophoneIcon size={22} weight="fill" aria-hidden="true" />}
+                  {micLabel}
+                </Button>
+              )}
+            </div>
+            {speech.supported ? (
+              <p role="status" aria-live="polite" className={cn("m-0 text-sm text-muted", !statusText && "sr-only")}>
+                {statusText}
+              </p>
             ) : (
               <p className="m-0 text-sm text-muted">{t("crystallize.mic.unsupported")}</p>
             )}
           </div>
 
-          <p role="alert" className="m-0 text-danger">
+          <p role="alert" className={cn("m-0 text-danger", !error && "sr-only")}>
             {error}
           </p>
           <Button size="lg" disabled={saving} onClick={() => void save()}>

@@ -1,8 +1,9 @@
 import { useTranslation } from "@geodo/i18n";
 import { cn } from "@geodo/ui";
-import { BookOpen, CalendarCheck, Cards, Diamond, UserCircle } from "@phosphor-icons/react";
+import { BookOpen, CalendarCheck, Cards, UserCircle } from "@phosphor-icons/react";
 import { DueBadge } from "../features/review/due-badge";
 import { NavLink } from "react-router";
+import { Geode } from "./geode";
 
 const item = ({ isActive }: { isActive: boolean }) =>
   cn(
@@ -28,8 +29,12 @@ export function SideRail() {
               )
             }
           >
-            <Diamond size={28} weight="fill" aria-hidden="true" />
-            {t("nav.crystallize")}
+            {({ isActive }) => (
+              <>
+                <Geode simple open regrow={isActive} className="size-10" />
+                {t("nav.crystallize")}
+              </>
+            )}
           </NavLink>
         </li>
         <li>

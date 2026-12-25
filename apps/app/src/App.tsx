@@ -1,5 +1,6 @@
 import { BrowserRouter, Route, Routes } from "react-router";
 import { Layout } from "./components/layout";
+import { ScrollToTop } from "./components/scroll-to-top";
 import { ReminderBootstrap } from "./features/habits/reminder-bootstrap";
 import { LibraryScreen } from "./features/library/library-screen";
 import { AccountScreen } from "./features/profile/account-screen";
@@ -21,6 +22,7 @@ import { CrystallizeScreen, ProfileScreen } from "./routes/screens";
 export function App() {
   return (
     <BrowserRouter>
+      <ScrollToTop />
       <SyncBootstrap />
       <ReminderBootstrap />
       <Routes>

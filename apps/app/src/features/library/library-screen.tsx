@@ -1,9 +1,10 @@
 import { useTranslation } from "@geodo/i18n";
-import { Button } from "@geodo/ui";
-import { Cloud, Plus, Trash } from "@phosphor-icons/react";
+import { Button, cn } from "@geodo/ui";
+import { Cloud, DotsThree, Plus, Trash } from "@phosphor-icons/react";
 import { useRef, useState, type DragEvent, type ReactNode } from "react";
 import { Link } from "react-router";
 import { Bolota } from "../../components/bolota";
+import { MenuAction } from "../../components/menu-action";
 import { Sheet } from "../../components/sheet";
 import { ACCEPT_ATTR, bookProgressMap, importBook, softDeleteBook } from "../../data/books";
 import { db } from "../../data/db";
@@ -49,6 +50,7 @@ function BooksView({ tabs }: { tabs: ReactNode }) {
   const [busy, setBusy] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [message, setMessage] = useState<string>();
+  const [menu, setMenu] = useState<Book>();
   const [pendingDelete, setPendingDelete] = useState<Book>();
 
   async function handleFiles(files: File[]) {
@@ -100,9 +102,8 @@ function BooksView({ tabs }: { tabs: ReactNode }) {
         <h1 className="text-3xl font-bold">{t("library.title")}</h1>
         <div className="flex items-center gap-2">
           <SyncHeaderIcon />
-          <Button onClick={() => inputRef.current?.click()} disabled={busy}>
-            <Plus size={20} weight="bold" aria-hidden="true" />
-            {busy ? t("lib.importing") : t("lib.import")}
+          <Button size="icon" onClick={() => inputRef.current?.click()} disabled={busy} aria-label={t("lib.import")} title={t("lib.import")}>
+            <Plus size={22} weight="bold" aria-hidden="true" />
           </Button>
         </div>
         <input
@@ -121,8 +122,8 @@ function BooksView({ tabs }: { tabs: ReactNode }) {
       </div>
       {tabs}
       <div role="tabpanel" id="library-panel-books" aria-labelledby="library-tab-books" className="contents">
-      <p role="status" className="m-0 min-h-6 text-muted">
-        {message}
+      <p role="status" className={cn("m-0 text-muted", !busy && !message && "sr-only")}>
+        {busy ? t("lib.importing") : message}
       </p>
 
       {data && books.length === 0 && (
@@ -140,7 +141,7 @@ function BooksView({ tabs }: { tabs: ReactNode }) {
       {books.length > 0 && (
         <ul
           aria-label={t("lib.list")}
-          className="m-0 grid list-none grid-cols-2 gap-4 p-0 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6"
+          className="m-0 grid list-none grid-cols-2 gap-4 p-0 sm:grid-cols-3 md:grid-cols-4"
         >
           {books.map((book) => {
             const percent = Math.round((data?.progress.get(book.id) ?? 0) * 100);
@@ -154,31 +155,28 @@ function BooksView({ tabs }: { tabs: ReactNode }) {
                   <div className="aspect-[2/3] overflow-hidden rounded-xl border border-line bg-sunken shadow-sm">
                     <BookCover book={book} />
                   </div>
-                  {!data?.local.has(book.sha256) && (
-                    <span className="inline-flex w-fit items-center gap-1 rounded-full bg-action-soft px-2 py-0.5 text-xs font-semibold text-on-action-soft">
-                      <Cloud size={14} aria-hidden="true" />
-                      {t("sync.cloudBadge")}
-                    </span>
-                  )}
-                  <span className="line-clamp-2 text-sm font-semibold">{book.title}</span>
+                  <span className="line-clamp-2 min-h-[2lh] pr-9 text-sm leading-snug font-semibold">{book.title}</span>
                 </Link>
-                <div
-                  role="progressbar"
-                  aria-label={t("lib.progress", { percent })}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-valuenow={percent}
-                  className="h-1.5 overflow-hidden rounded-full bg-line"
-                >
-                  <div className="h-full bg-action" style={{ width: `${percent}%` }} />
+                <div className="flex h-4 items-center gap-2 text-muted">
+                  <div
+                    role="progressbar"
+                    aria-label={t("lib.progress", { percent })}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={percent}
+                    className="h-1.5 flex-1 overflow-hidden rounded-full bg-line"
+                  >
+                    <div className="h-full bg-action" style={{ width: `${percent}%` }} />
+                  </div>
+                  {!data?.local.has(book.sha256) && <Cloud size={16} role="img" aria-label={t("sync.cloudBadge")} className="shrink-0" />}
                 </div>
                 <button
                   type="button"
-                  aria-label={t("lib.remove", { title: book.title })}
-                  onClick={() => setPendingDelete(book)}
-                  className="absolute right-1 top-1 grid min-h-touch min-w-touch place-items-center rounded-full bg-surface/90 text-fg shadow hover:bg-surface"
+                  aria-label={t("lib.more", { title: book.title })}
+                  onClick={() => setMenu(book)}
+                  className="absolute -right-2 bottom-7 grid min-h-touch min-w-touch place-items-center rounded-full text-muted hover:bg-sunken active:bg-sunken"
                 >
-                  <Trash size={20} aria-hidden="true" />
+                  <DotsThree size={24} weight="bold" aria-hidden="true" />
                 </button>
               </li>
             );
@@ -196,6 +194,20 @@ function BooksView({ tabs }: { tabs: ReactNode }) {
           {t("lib.dropHint")}
         </div>
       )}
+
+      <Sheet open={menu !== undefined} title={menu?.title ?? ""} onClose={() => setMenu(undefined)}>
+        <ul className="m-0 flex list-none flex-col divide-y divide-line p-0">
+          <MenuAction
+            icon={Trash}
+            danger
+            label={t("lib.remove")}
+            onClick={() => {
+              setPendingDelete(menu);
+              setMenu(undefined);
+            }}
+          />
+        </ul>
+      </Sheet>
 
       <Sheet
         open={pendingDelete !== undefined}
